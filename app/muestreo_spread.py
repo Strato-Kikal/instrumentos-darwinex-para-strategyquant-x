@@ -27,7 +27,8 @@ def main(argv=None):
         print(f"ERROR: {e}", file=sys.stderr)
         return 1
     print("Muestras añadidas: {anadidas} · mercado cerrado: {cerrados} · sin cambio: {sin_cambio} · "
-          "sin datos: {sin_datos}".format(**cuenta))
+          "sin datos: {sin_datos} · primera cotización: {primera} · sin cotización nueva desde hace "
+          "2 h o más: {sin_cotizacion}".format(**cuenta))
     return 0
 
 

@@ -108,7 +108,8 @@ class TestTextosParaSQX(unittest.TestCase):
         self.assertIn("metatrader-time", r["fila_pdf"] and
                       [f for f in r["detalle"] if f["campo"] == "cobro_swap"][0]["explicacion"])
         pruebas = " ".join(r["pruebas_sqx"])
-        for esperado in ("1 lote", "23:59", "-8.30 USD por lote", "WEDNESDAY", "0.42 pips (spread medio"):
+        for esperado in ("1 lote", "23:59", "compra -8.30 USD", "WEDNESDAY, triple: -24.90",
+                         "0.42 pips × 0.0001 × Point Value 100000 = 4.20 USD", "ida y vuelta"):
             self.assertIn(esperado, pruebas)
 
     def test_indice_en_eur_y_metal(self):
@@ -117,8 +118,12 @@ class TestTextosParaSQX(unittest.TestCase):
         self.assertEqual(t["cobro_swap"], "Al cierre del mercado")
         self.assertRegex(t["swap_largo"], r"^-?\d+\.\d{2}\naprox\. · BCE \d{4}-\d{2}-\d{2}$")
         self.assertIn("FRIDAY", " ".join(r["pruebas_sqx"]))
-        t = preparar("XAUUSD")["textos"]
+        r = preparar("XAUUSD")
+        t = r["textos"]
         self.assertEqual(t["comision"], "0.005 % del valor, ida y vuelta")
+        # Precio de referencia = punto medio del feed: 3568.46 / 3568.87 en los datos guardados
+        self.assertIn("Comisión: 0.005 % de 356866.50 USD (1 lote a 3568.665) = 17.84 USD",
+                      " ".join(r["pruebas_sqx"]))
         self.assertEqual(t["swap_largo"], "-50.70")
 
     def test_etiquetas_de_sqx(self):
@@ -163,7 +168,8 @@ class TestSpreadMedio(unittest.TestCase):
             r = preparar("EURUSD", sustituir={tabla.URL_DATOS_SPREAD: medias_bytes(muestras=12)})
         t = r["tabla"]
         f = t["fuentes"]["spread"]
-        self.assertEqual((r["estado"], r["pendientes"]), ("COMPLETA", []))
+        # Válida, pero PROVISIONAL: un solo spread no es la media de 30 días
+        self.assertEqual((r["estado"], r["pendientes"], r["provisionales"]), ("PROVISIONAL", [], ["spread"]))
         self.assertEqual((t["spread"], f["tipo"], f["lectura"]), ("0.50", "cierre", "0.5"))
         self.assertEqual((f["cierre_utc"], f["reabre_utc"]), ("2026-11-27 21:55", "2026-11-29 22:05"))
         self.assertTrue(any("provisional" in a for a in r["avisos"]))
@@ -186,9 +192,11 @@ class TestSpreadMedio(unittest.TestCase):
 
     def test_periodo_aun_corto(self):
         r = preparar("EURUSD", sustituir={tabla.URL_DATOS_SPREAD: medias_bytes(dias=4)})
-        self.assertEqual(r["estado"], "COMPLETA")
-        self.assertTrue(any("cubre de momento 4 días" in a for a in r["avisos"]))
-        self.assertIn("llegará a 30 días sola", r["spread_lineas"][0])
+        self.assertEqual((r["estado"], r["provisionales"]), ("PROVISIONAL", ["spread"]))
+        self.assertTrue(r["estado_texto"].startswith("Spread provisional"))
+        self.assertTrue(any("PROVISIONAL: la media cubre 4 días" in a for a in r["avisos"]))
+        self.assertIn("PROVISIONAL de 4 días", r["spread_lineas"][0])
+        self.assertIn("media PROVISIONAL de 4 días", r["textos"]["spread"])
 
     def test_medias_no_disponibles(self):
         r = preparar("EURUSD", fallos=[tabla.URL_DATOS_SPREAD])
@@ -211,11 +219,24 @@ class TestSpreadMedio(unittest.TestCase):
 
 class TestPendientes(unittest.TestCase):
     def test_petroleo_nota_propia(self):
-        r = preparar("XTIUSD")
-        self.assertEqual(r["pendientes"], ["triple_swap", "cobro_swap"])
-        self.assertEqual(r["faltan"], ["Triple swap", "Cobro del swap (Darwinex)"])
+        r = preparar("XTIUSD")  # datos de Darwinex del jueves
+        self.assertEqual(r["pendientes"], ["triple_swap"])
+        self.assertEqual(r["faltan"], ["Triple swap"])
         self.assertEqual(r["fila_pdf"]["tipo_swap"], "Dinero / Money")
-        self.assertIn("swaps-xtiusd-xngusd", r["tabla"]["fuentes"]["triple_swap"]["motivo"])
+        motivo = r["tabla"]["fuentes"]["triple_swap"]["motivo"]
+        self.assertIn("swaps-xtiusd-xngusd", motivo)
+        self.assertIn("no cobra triple swap", motivo)
+        self.assertEqual(r["textos"]["cobro_swap"], "17:00 Nueva York\n= 00:00 servidor MT5")
+        self.assertFalse(tabla.es_pendiente(r["tabla"]["swap_largo"]))
+
+    def test_petroleo_swap_del_miercoles_queda_pendiente(self):
+        def miercoles(d):
+            d["updateDate"].update({"dayOfMonth": 25, "dayOfWeek": "WEDNESDAY", "hour": 15})
+        r = preparar("XTIUSD", sustituir={URL_DARWINEX: darwinex_modificado(miercoles)})
+        self.assertEqual(set(r["pendientes"]), {"swap_largo", "swap_corto", "triple_swap", "tipo_swap"})
+        self.assertIn("1/3 del normal", r["tabla"]["fuentes"]["swap_largo"]["motivo"])
+        r = preparar("XAUUSD", sustituir={URL_DARWINEX: darwinex_modificado(miercoles)})
+        self.assertFalse(tabla.es_pendiente(r["tabla"]["swap_largo"]))  # solo petróleo y gas
 
     def test_cripto_swaps_y_triple(self):
         r = preparar("BTCUSD")
@@ -225,10 +246,29 @@ class TestPendientes(unittest.TestCase):
         self.assertTrue(r["estado_texto"].startswith("Datos incompletos · faltan: Swap largo, "))
         self.assertEqual(r["textos"]["comision"], "0.1 % del valor, ida y vuelta")
 
-    def test_discrepancia_en_datos_de_darwinex(self):
-        r = preparar("NI225")  # tickValue ÷ contrato no coincide con tickSize
+    def test_discrepancia_resuelta_con_la_cotizacion(self):
+        # NI225: tickValue 0.01 ÷ contrato 100 = 0.0001, pero tickSize = 1 y el feed cotiza en
+        # enteros (57642 / 57657): Pip/Tick Step = 1, con el tickValue descartado y un aviso
+        r = preparar("NI225")
+        t = r["tabla"]
+        self.assertNotIn("no_pip_tick", r["pendientes"])
+        self.assertEqual(t["no_pip_tick"], "1")
+        self.assertIn("descartado", json.dumps(t["fuentes"]["no_pip_tick"], ensure_ascii=False))
+        self.assertTrue(any("no cuadran" in a for a in r["avisos"]))
+        self.assertEqual(tabla.validar(t, PERFIL).errores, [])
+
+    def test_discrepancia_sin_cotizacion_queda_pendiente(self):
+        r = preparar("NI225", fallos=["https://widgets.fxbluelabs.com"])
         self.assertIn("no_pip_tick", r["pendientes"])
         self.assertIn("discrepancia", r["tabla"]["fuentes"]["no_pip_tick"]["motivo"])
+
+    def test_feed_congelado(self):
+        m = json.loads(medias_bytes(quitar=("BTCUSD",)))
+        m["sin_cotizacion"] = {"BTCUSD": {"desde": "2026-11-30 12:23", "rondas": 30}}
+        r = preparar("BTCUSD", sustituir={tabla.URL_DATOS_SPREAD: json.dumps(m).encode()})
+        self.assertIn("no da una cotización nueva de BTCUSD", r["tabla"]["fuentes"]["spread"]["motivo"])
+        self.assertNotIn("spread_instantaneo", r["tabla"])  # no se muestra una cotización congelada
+        self.assertTrue(any("congelada" in a for a in r["avisos"]))
 
     def test_datos_incompletos_de_darwinex(self):
         def quitar(d):

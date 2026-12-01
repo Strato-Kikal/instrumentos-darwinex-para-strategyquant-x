@@ -9,6 +9,9 @@ app/muestreo_spread.py cada 15 minutos:
   4. publica medias.json con la media de los últimos 30 días de cada símbolo y, de los que tienen
      el mercado cerrado, su último spread antes del cierre («cierres»): la app y la skill lo usan
      como Default Spread provisional mientras la media siga pendiente y el mercado no reabra.
+  5. vigila el feed: si un símbolo con el mercado abierto repite la misma cotización durante
+     RONDAS_CONGELADO rondas seguidas (2 horas), lo publica en «sin_cotizacion»: sin cotizaciones
+     nuevas no hay muestras, y la app y la skill lo dicen en vez de esperar sin más.
 Los datos viven en la rama «datos-spread» del repositorio; la app y la skill los leen de
 tabla.URL_DATOS_SPREAD. Sin comisiones: es solo el spread.
 """
@@ -23,6 +26,7 @@ from .instrumento import CLASES, hora_nueva_york, pip_regla
 DIAS_MEDIA = 30          # ventana de la media (días naturales, el de hoy incluido)
 DIAS_GUARDADOS = 40      # se borran los días más antiguos
 POR_PETICION = 30        # símbolos por petición al feed de precios
+RONDAS_CONGELADO = 8     # rondas seguidas sin cotización nueva con el mercado abierto (2 horas)
 
 
 def hora_londres(utc):
@@ -156,12 +160,27 @@ def guardar(ruta, datos):
                           encoding="utf-8")
 
 
-def muestrear(dx, precios, ultimas, dia, ahora):
+def vigilar(vigilancia, ticker, ahora, cambio):
+    """Cuenta las rondas seguidas con el mercado abierto sin cotización nueva de un símbolo.
+    vigilancia: {símbolo: {"rondas": n, "desde": "AAAA-MM-DD HH:MM"}} («desde» = última vez que
+    la cotización cambió o, si nunca cambió, la primera vez que se vio)."""
+    marca = ahora.strftime("%Y-%m-%d %H:%M")
+    if cambio:
+        vigilancia[ticker] = {"rondas": 0, "desde": marca}
+        return
+    e = vigilancia.setdefault(ticker, {"rondas": 0, "desde": marca})
+    e["rondas"] = int(e.get("rondas", 0)) + 1
+
+
+def muestrear(dx, precios, ultimas, dia, ahora, vigilancia=None):
     """Añade a «dia» ({símbolo: {n, suma, min, max, pip}}) una muestra por símbolo abierto cuya
     cotización ha cambiado. precios: {símbolo: (bid, ask) o None}. ultimas: {símbolo: [bid, ask]}
-    de la muestra anterior (se actualiza). Devuelve {"anadidas", "cerrados", "sin_cambio",
-    "sin_datos"}."""
-    cuenta = {"anadidas": 0, "cerrados": 0, "sin_cambio": 0, "sin_datos": 0}
+    de la muestra anterior (se actualiza). La primera cotización de un símbolo (sin una anterior
+    con la que compararla) solo se guarda como referencia: no cuenta, porque podría ser una
+    cotización congelada. vigilancia: ver vigilar(). Devuelve {"anadidas", "cerrados",
+    "sin_cambio", "sin_datos", "primera"}."""
+    vigilancia = {} if vigilancia is None else vigilancia
+    cuenta = {"anadidas": 0, "cerrados": 0, "sin_cambio": 0, "sin_datos": 0, "primera": 0}
     for ticker, _, r, pip in instrumentos(dx):
         if not abierto(r, ahora):
             cuenta["cerrados"] += 1
@@ -169,13 +188,21 @@ def muestrear(dx, precios, ultimas, dia, ahora):
         q = precios.get(ticker)
         if not q or q[1] < q[0]:
             cuenta["sin_datos"] += 1
+            vigilar(vigilancia, ticker, ahora, False)
             continue
         bid, ask = q
         actual = [format(bid, "f"), format(ask, "f")]
-        if ultimas.get(ticker) == actual:
+        anterior = ultimas.get(ticker)
+        if anterior == actual:
             cuenta["sin_cambio"] += 1
+            vigilar(vigilancia, ticker, ahora, False)
             continue
         ultimas[ticker] = actual
+        if anterior is None:
+            cuenta["primera"] += 1
+            vigilar(vigilancia, ticker, ahora, False)
+            continue
+        vigilar(vigilancia, ticker, ahora, True)
         pips = (ask - bid) / pip
         e = dia.setdefault(ticker, {"n": 0, "suma": "0", "pip": format(pip.normalize(), "f")})
         if e.get("pip") != format(pip.normalize(), "f"):  # cambió el Pip/Tick Size: se reinicia
@@ -188,9 +215,18 @@ def muestrear(dx, precios, ultimas, dia, ahora):
     return cuenta
 
 
-def calcular_medias(dias, hoy, inicio, generado, cierres_=None):
+def sin_cotizacion(vigilancia):
+    """{símbolo: {"desde", "rondas"}} de los que llevan RONDAS_CONGELADO rondas o más con el
+    mercado abierto y sin cotización nueva."""
+    return {s: {"desde": e.get("desde"), "rondas": int(e.get("rondas", 0))}
+            for s, e in sorted((vigilancia or {}).items())
+            if int(e.get("rondas", 0)) >= RONDAS_CONGELADO}
+
+
+def calcular_medias(dias, hoy, inicio, generado, cierres_=None, vigilancia=None):
     """medias.json a partir de {fecha: {símbolo: acumulado}} de los últimos DIAS_MEDIA días.
-    cierres_: último spread de los símbolos con el mercado cerrado (ver cierres())."""
+    cierres_: último spread de los símbolos con el mercado cerrado (ver cierres()).
+    vigilancia: rondas sin cotización nueva (ver vigilar())."""
     desde_min = hoy - dt.timedelta(days=DIAS_MEDIA - 1)
     acum = {}
     for fecha in sorted(dias):
@@ -228,7 +264,11 @@ def calcular_medias(dias, hoy, inicio, generado, cierres_=None):
             "simbolos": simbolos,
             "cierres": dict(sorted((cierres_ or {}).items())),
             "cierres_metodo": ("con el mercado cerrado: ask − bid de la última cotización de Darwinex "
-                               "antes del cierre, en pips; vale hasta la reapertura (reabre_utc)")}
+                               "antes del cierre, en pips; vale hasta la reapertura (reabre_utc)"),
+            "sin_cotizacion": sin_cotizacion(vigilancia),
+            "sin_cotizacion_metodo": (f"símbolos con el mercado abierto cuya cotización no cambia "
+                                      f"desde hace {RONDAS_CONGELADO} rondas o más ({RONDAS_CONGELADO * tabla.INTERVALO_MUESTREO} "
+                                      "min): no se añaden muestras; «desde» = último cambio visto")}
 
 
 def ejecutar(carpeta, fuentes, ahora=None):
@@ -241,13 +281,15 @@ def ejecutar(carpeta, fuentes, ahora=None):
     for i in range(0, len(tickers), POR_PETICION):
         precios.update(fuentes.precios_varios(tickers[i:i + POR_PETICION]))
     ultimas = cargar(carpeta / "ultimas.json", {})
+    vigilancia = cargar(carpeta / "vigilancia.json", {})
     hoy = ahora.date()
     ruta_dia = carpeta / "dias" / f"{hoy.isoformat()}.json"
     dia = cargar(ruta_dia, {})
-    cuenta = muestrear(dx, precios, ultimas, dia, ahora)
+    cuenta = muestrear(dx, precios, ultimas, dia, ahora, vigilancia)
     cerrados = cierres(dx, precios, ultimas, ahora)
     guardar(ruta_dia, dia)
     guardar(carpeta / "ultimas.json", ultimas)
+    guardar(carpeta / "vigilancia.json", vigilancia)
     dias = {}
     for p in sorted((carpeta / "dias").glob("*.json")):
         try:
@@ -259,5 +301,7 @@ def ejecutar(carpeta, fuentes, ahora=None):
             continue
         dias[p.stem] = cargar(p, {})
     inicio = cargar(carpeta / "medias.json", {}).get("inicio") or hoy.isoformat()
-    guardar(carpeta / "medias.json", calcular_medias(dias, hoy, inicio, ahora, cerrados))
+    medias = calcular_medias(dias, hoy, inicio, ahora, cerrados, vigilancia)
+    guardar(carpeta / "medias.json", medias)
+    cuenta["sin_cotizacion"] = len(medias["sin_cotizacion"])
     return cuenta

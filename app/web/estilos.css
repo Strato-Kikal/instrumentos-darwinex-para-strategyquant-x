@@ -8,6 +8,8 @@
   --suave: #5B6878;
   --rojo: #9C0006;
   --rosa: #FFE7E7;
+  --ambar: #7A4A00;
+  --ambar-claro: #FFF4DC;
   --verde: #1D6B3A;
   --verde-claro: #E3F4E8;
   --ambar: #7A4B00;
@@ -26,6 +28,8 @@
     --suave: #9AA8B8;
     --rojo: #FF9A9A;
     --rosa: #3A1D20;
+    --ambar: #F2C46B;
+    --ambar-claro: #33270F;
     --verde: #8FD6A6;
     --verde-claro: #16301F;
     --ambar: #F2C46B;
@@ -90,6 +94,8 @@ button:focus-visible { outline: 3px solid var(--linea); outline-offset: 2px; }
 .estado .titulo { font-weight: 700; font-size: 1.1rem; }
 .estado.completa .titulo { color: var(--verde); }
 .estado.incompleta .titulo { color: var(--rojo); }
+.estado.provisional { border-left-color: var(--ambar); background: var(--ambar-claro); }
+.estado.provisional .titulo { color: var(--ambar); }
 .estado .linea { color: var(--suave); font-size: .9rem; }
 
 .acciones { margin: 0 0 14px; }

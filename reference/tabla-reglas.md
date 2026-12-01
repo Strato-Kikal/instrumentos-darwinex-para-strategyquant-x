@@ -13,7 +13,7 @@ Cada regla se apoya en una fuente oficial de [verificacion-fuentes.md](verificac
 | Punto decimal | En StrategyQuant y en el JSON, siempre punto: `0.01`, nunca `0,01`. | Formato del script |
 | Spread medio | Default Spread = Spread medio de 30 días — 24 horas — Darwinex — muestreo automático ISQX cada 15 min — sin comisiones ([spread-slippage.md](spread-slippage.md)). Lo da `tabla.py spread <SÍMBOLO>`; nadie lo escribe. Sin muestras suficientes, PENDIENTE (se rellena solo). El instantáneo es solo informativo. | Criterio de configuración (30 días, 24 h, Darwinex, sin comisiones); fuente automática desde el 2026-11-28 |
 | Spread en pips | SQ pide el spread en pips de Pip/Tick. MT5 lo muestra en puntos (1 punto = 1 tick). Pips = puntos × No Pip/Tick ÷ Pip/Tick. Si Pip/Tick y No Pip/Tick coinciden, el número no cambia; si el tick es 10 veces menor, se divide entre 10, y así sucesivamente. Ejemplo del foro de SQ: 41 puntos en GBPJPY → 4.1. | Doc data-settings de SQ; foro de SQ |
-| Comisión | Por orden de Darwinex × 2, en USD (ver Tabla 2). | help.darwinex.com/execution-costs; foro de SQ |
+| Comisión | Por orden de Darwinex × 2, en USD (ver Tabla 2). Forex y materias primas: ≈ 0.005 % del nominal ida y vuelta en la divisa base (EURUSD: 1 lote = 5 EUR ida y vuelta). | help.darwinex.com/execution-costs (releída el 2026-12-01); foro de SQ |
 | Modelo de comisión | «Comisión en porcentaje» cuando la tabla de Darwinex da la comisión como % del valor de la orden; si no, «En función del tamaño». | Tablas de Darwinex |
 | Triple swap | El día que indique la nota de la tabla de Darwinex de esa clase (ver Tabla 2). | Tablas de Darwinex |
 | Todo en USD | Point Value, comisión y swaps van en USD, la divisa de la cuenta del perfil. Si el activo cotiza en otra divisa, convierte con el BCE (ver «Conversiones a USD»). | Doc data-settings de SQ (swap «money»); perfil |
@@ -22,6 +22,14 @@ Cada regla se apoya en una fuente oficial de [verificacion-fuentes.md](verificac
 | Revisión final | Antes de construir estrategias, compara cada símbolo con MT5 → Observación del mercado → botón derecho → Especificación. | — |
 
 Convenciones de la skill (formato, no valores): Pip/Tick forex 0.0001 (JPY 0.01), índices 1, XAUUSD 0.01, XAGUSD 0.001, BTCUSD 1; No Pip/Tick = **tick real** (forex = Pip/Tick ÷ 10; habituales en Darwinex: NDX 0.1, GDAXI 0.1, WS30 1, XAUUSD 0.01, XAGUSD 0.001, BTCUSD 0.01, que se vuelven a comprobar en cada tabla); «aprox.» en valores convertidos; si falta un dato, PENDIENTE DE VERIFICAR.
+
+## Excepciones comprobadas (2026-12-01)
+
+| Símbolo | Qué pasa | Qué se hace |
+|---|---|---|
+| NI225 | Datos de Darwinex: contrato 100, tickSize 1, tickValue 0.01 (JPY). tickValue ÷ contrato = 0.0001, que no es el paso de la cotización: el feed cotiza en enteros (p. ej., 60739 / 60744). El swap (−470.45 JPY ≈ nominal de 100 × precio × tipo diario) confirma el contrato 100. | Pip/Tick Step = tickSize (1), como cálculo con las entradas tickSize, la cotización del feed y el tickValue descartado. Si no hay cotización con la que contrastarlo, PENDIENTE. Point Value = 100 JPY en USD (aprox.). Horario de Darwinex: 09:31–15:59 de Nueva York. |
+| XTIUSD, XNGUSD | help.darwinex.com/swaps-xtiusd-xngusd (leída el 2026-12-01): el swap es similar todos los días laborables y **no hay triple**; la tabla de Darwinex muestra el del miércoles a 1/3 y MT5 lo multiplica por 3. | Triple swap: PENDIENTE hasta comprobar en SQX qué opción no triplica (una operación que cruce el miércoles debe cargar 1 swap). Swaps leídos con datos del miércoles de trading (martes 17:00 → miércoles NY): PENDIENTE, porque valen 1/3. Cobro: 17:00 NY (nota de materias primas). |
+| Cripto (BTCUSD…) | La tabla no explica la unidad de swapLong/swapShort ni publica nota de triple (tripleSwapDay = 5). El feed de precios repite la misma cotización de BTCUSD y ETHUSD al menos desde el 2026-11-26. | Swaps y triple: PENDIENTE (MT5 → Especificación: tipo de swap, swap largo/corto y día del swap triple). Default Spread: PENDIENTE mientras el feed siga congelado; no se sustituye por otro valor. |
 
 ## Correspondencia de símbolos Dukascopy → Darwinex
 

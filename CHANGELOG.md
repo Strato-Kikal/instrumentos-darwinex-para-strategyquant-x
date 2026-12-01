@@ -1,5 +1,16 @@
 # Cambios
 
+## 2.6.0 (en desarrollo, rama `revision-final`; sin publicar)
+
+- **Spread medio provisional**: una media de menos de 30 días o el último spread de cierre ya no dejan la tabla COMPLETA, sino **PROVISIONAL** (válida, en ámbar en el PDF y en la app, con la fecha en que la media llegará a 30 días; sufijo `_PROVISIONAL`). `validar --estricto` la cuenta como fallo.
+- **Muestreo**: la primera cotización de un símbolo solo sirve de referencia (no cuenta); nueva lista `sin_cotizacion` en `medias.json` con los símbolos que llevan 2 horas con el mercado abierto sin cotización nueva (feed congelado: BTCUSD y ETHUSD desde al menos el 2026-11-26). Default Spread lo explica en vez de decir que faltan muestras, y la app no muestra el spread instantáneo de una cotización congelada. Nuevo archivo de estado `vigilancia.json` en la rama de datos.
+- **Vigilancia**: la fuente del spread guarda `generado_utc` y la validación avisa si `medias.json` lleva más de 2 horas sin actualizarse; nueva orden `tabla.py muestreo`; nueva tarea `vigilancia-muestreo.yml` (falla y GitHub avisa si el muestreo se detiene) con `app/vigilar_muestreo.py`.
+- **Prueba en SQX con importes**: nueva orden `tabla.py prueba <SÍMBOLO> [--precio P]` y misma función en la app: coste del spread, comisión (fija o en %), swap normal y triple de una operación de 1 lote, para contrastarlos en un backtest.
+- **NI225**: Pip/Tick Step = tickSize (1) cuando la cotización del feed lo confirma (el tickValue de Darwinex no cuadra y se descarta); antes quedaba pendiente.
+- **XTIUSD y XNGUSD**: según help.darwinex.com/swaps-xtiusd-xngusd no hay triple swap real; Triple swap queda pendiente con el motivo exacto y la prueba en SQX que lo resuelve; los swaps leídos con datos del miércoles quedan pendientes (Darwinex los muestra a 1/3); la hora de cobro sale de la nota de materias primas.
+- Documentación: excepciones en `reference/tabla-reglas.md`, revisión de fuentes del 2026-12-01 y procedimiento de la prueba en SQX en `reference/verificacion-fuentes.md`.
+- Pruebas: skill 96 → 105; app 74 → 79. App «Instrumentos SQX» 2.6.0 (caché de la PWA v6).
+
 ## 2.5.1 (2026-12-01): textos neutrales y avisos
 
 - Redacción técnica neutral en los mensajes y la documentación del criterio del spread medio: `scripts/tabla.py` («el criterio de la skill es…», «otra fuente verificable de spread medio con el mismo criterio»), `reference/tabla-reglas.md`, `reference/spread-slippage.md` y `examples/NDX.json` y `examples/BTCUSD.json`. La prueba `test_criterio_de_la_academia` pasa a llamarse `test_criterio_spread`. Las reglas y los cálculos no cambian. Las entradas anteriores de este registro se conservan tal cual.
