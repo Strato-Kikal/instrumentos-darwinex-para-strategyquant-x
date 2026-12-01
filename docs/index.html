@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Instrumentos SQX</title>
+<meta name="description" content="Skill de Claude Code que prepara la configuración de instrumentos compatibles de Darwinex para StrategyQuant X, con la fuente y la fecha de cada dato.">
+<meta property="og:title" content="Instrumentos Darwinex para StrategyQuant X">
+<meta property="og:description" content="Skill de Claude Code: pip/tick, point value, spread medio, comisión y swaps de Darwinex para SQX, con fuentes y PDF.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://strato-kikal.github.io/instrumentos-darwinex-para-strategyquant-x/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: herramienta técnica para traders algorítmicos, enseñada a una comunidad de IA
+   IDEA la ficha de instrumento de una plataforma de trading: un panel de terminal con datos y su fuente
+   PICTURE la conversación real con la skill y la tabla que devuelve (EURUSD y XAUUSD, 1-12-2026)
+   COLOUR acero #d5dbe0, negro, blanco, rojo alarma #e8251a; noche #16191c
+   TYPE Inter Tight 700 + Inter, JetBrains Mono para la terminal
+   LAYOUT portátil: título arriba con enlaces a la derecha, terminal ancho debajo; móvil: título, terminal, enlaces */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#1f2327);--ink:light-dark(#0d0f11,#eef1f3);--soft:light-dark(#4a535b,#a7b0b8);--line:light-dark(#b9c1c8,#30363c);--red:light-dark(#d8200f,#ff5a47);--term:#0d0f11;--termink:#e6eaee;--termsoft:#8b959e;--ok:#5fd08a;--amber:#f2b53c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px);font-weight:800}
+h2{font-size:clamp(24px,2.6vw,32px);font-weight:700;margin-bottom:14px}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:end;margin-bottom:28px}
+.lead{font-size:18px;color:var(--soft);margin:14px 0 0;max-width:62ch}
+.links{display:grid;gap:10px}
+.btn{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--line);background:var(--panel);text-decoration:none;font-weight:600;border-radius:6px;min-height:48px}
+.btn small{font-weight:400;color:var(--soft);font-size:13px}
+.btn.main{background:var(--red);border-color:var(--red);color:#fff}
+.btn.main small{color:#ffe1dc}
+.btn:hover{border-color:var(--ink)}
+.btn.main:hover{filter:brightness(1.08)}
+.term{background:var(--term);color:var(--termink);border-radius:10px;overflow:hidden;font:14px/1.6 "JetBrains Mono",ui-monospace,monospace;box-shadow:0 1px 0 #0003}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#1b1f23;color:var(--termsoft);font-size:13px}
+.dot{width:11px;height:11px;border-radius:50%;background:#3a4148}
+.dot.r{background:var(--red)}
+.bar span{margin-left:8px}
+.screen{padding:18px clamp(14px,2.4vw,26px) 22px}
+.prompt{color:#fff}
+.prompt b{color:var(--red);font-weight:500}
+.say{color:var(--termsoft);margin:10px 0 14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+.t th,.t td{padding:7px 12px;text-align:left;white-space:nowrap;border-bottom:1px solid #262b30}
+.t th{color:var(--termsoft);font-weight:400}
+.t td.n{text-align:right;font-variant-numeric:tabular-nums}
+.t tr td:first-child{color:var(--termsoft)}
+.t .sym{color:#fff;font-weight:500}
+.tag{display:inline-block;padding:0 6px;border-radius:3px;font-size:12px;color:#111;background:var(--amber)}
+.tag.ok{background:var(--ok)}
+.foot{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;color:var(--termsoft);font-size:13px}
+.foot i{font-style:normal;color:var(--ok)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px}
+.card h3{font:700 19px/1.2 "Inter Tight",sans-serif;margin:0 0 8px}
+.card p{margin:0;color:var(--soft)}
+.big{font:800 clamp(30px,3.4vw,42px)/1 "Inter Tight",sans-serif;color:var(--red);margin-bottom:10px;white-space:nowrap}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:6px}
+.step{background:var(--panel);border:1px solid var(--line);padding:18px;position:relative}
+.step+.step{border-left:0}
+.step b{display:block;font:700 17px/1.25 "Inter Tight",sans-serif;margin-bottom:6px}
+.step p{margin:0;color:var(--soft);font-size:15px}
+.step:not(:last-child)::after{content:"";position:absolute;right:-9px;top:50%;width:16px;height:16px;background:var(--panel);border-top:1px solid var(--line);border-right:1px solid var(--line);transform:translateY(-50%) rotate(45deg);z-index:1}
+.fields td,.fields th{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.fields th{font-weight:600;color:var(--soft);font-size:14px}
+.fields td:first-child{font-weight:600;white-space:nowrap}
+.fields{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+code,pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px}
+pre{background:var(--term);color:var(--termink);padding:14px;border-radius:6px;margin:12px 0 0;overflow-x:auto;white-space:pre}
+.copy{margin-top:10px;font:600 14px Inter,sans-serif;padding:10px 14px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.copy:hover{border-color:var(--ink)}
+.note{color:var(--soft);font-size:14px;max-width:80ch}
+.closing{border-top:1px solid var(--line)}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.step:nth-child(3){border-left:1px solid var(--line);border-top:0}.step:nth-child(4){border-top:0}.step:nth-child(2)::after{display:none}}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.step+.step{border-left:1px solid var(--line);border-top:0}.step::after{display:none}.t th,.t td{padding:6px 8px}.term{font-size:12.5px}.fields{font-size:14px}}
+</style>
+</head>
+<body>
+<section class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>Instrumentos Darwinex para StrategyQuant X</h1>
+    <p class="lead">Una skill de Claude Code que rellena la configuración de instrumentos compatibles de Darwinex para SQX: pip/tick, point value, spread medio, comisión y swaps. Cada dato sale con su fuente y su fecha, y termina en un PDF.</p>
+   </div>
+   <div class="links">
+    <a class="btn main" href="https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x">Ver en GitHub <small>código abierto, MIT</small></a>
+    <a class="btn" href="#instalar">Instalar la skill <small>versión actual, desde el repositorio</small></a>
+   </div>
+  </div>
+
+  <div class="term" role="img" aria-label="Ejemplo real: la skill prepara la tabla de EURUSD y XAUUSD">
+   <div class="bar"><i class="dot r"></i><i class="dot"></i><i class="dot"></i><span>Claude Code · instrumentos-darwinex-para-strategyquant-x</span></div>
+   <div class="screen">
+    <div class="prompt"><b>&gt;</b> prepárame la tabla de EURUSD y XAUUSD</div>
+    <div class="say">Consulto Darwinex, el BCE y el spread medio del muestreo, valido con tabla.py y genero el PDF.</div>
+    <div class="scroll">
+     <table class="t">
+      <thead><tr><th>Campo en SQX</th><th class="sym">EURUSD</th><th class="sym">XAUUSD</th></tr></thead>
+      <tbody id="rows"></tbody>
+     </table>
+    </div>
+    <div class="foot"><span><i>✓</i> 24 de 24 datos con fuente y fecha · 0 pendientes</span><span><span class="tag">PROVISIONAL</span> spread: media de 2 días hasta tener 30 (29-12-2026)</span><span>Consulta: 1-12-2026, 21:13 UTC</span></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap grid3">
+  <div class="card"><div class="big">0 datos</div><h3>escritos a mano</h3><p>Todo sale de fuentes públicas en el momento de la consulta: tablas de Darwinex, tipo de cambio del BCE y documentación de StrategyQuant.</p></div>
+  <div class="card"><div class="big">cada 15 min</div><h3>spread medio propio</h3><p>Una tarea automática mide el bid/ask de Darwinex en 59 símbolos con el mercado abierto y publica la media de 30 días, 24 horas, sin comisión.</p></div>
+  <div class="card"><div class="big">191 pruebas</div><h3>automáticas en verde</h3><p>110 de la skill y 81 de la app, con datos de prueba sintéticos. Comprueban fuentes, fechas, unidades, fórmulas y coherencia antes de dar una tabla por completa.</p></div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Cómo funciona</h2>
+  <div class="flow">
+   <div class="step"><b>1. Pides un símbolo</b><p>«prepárame la tabla de NDX». Uno o varios, de forex, índices, metales, energía o cripto.</p></div>
+   <div class="step"><b>2. Consulta en vivo</b><p>Contrato, tick, comisión y swaps de Darwinex; BCE para convertir divisas; spread medio del muestreo.</p></div>
+   <div class="step"><b>3. Valida</b><p>tabla.py rechaza datos sin fuente, fechas viejas o unidades que no cuadran, y marca lo pendiente con su motivo.</p></div>
+   <div class="step"><b>4. Entrega el PDF</b><p>Una ficha por símbolo, lista para copiar en StrategyQuant X, con fórmulas y enlaces a cada fuente.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap">
+  <h2>Qué rellena</h2>
+  <div class="scroll fields">
+   <table>
+    <thead><tr><th>Campo</th><th>De dónde sale</th></tr></thead>
+    <tbody>
+     <tr><td>Pip/Tick Size y Step</td><td>Reglas de StrategyQuant y decimales de Darwinex, con excepciones documentadas (NI225, JPY, metales)</td></tr>
+     <tr><td>Point Value</td><td>Tamaño de contrato de Darwinex × movimiento de 1.0, convertido a la divisa de la cuenta</td></tr>
+     <tr><td>Default Spread</td><td>Media propia de 30 días del feed de Darwinex; el spread instantáneo solo se muestra aparte</td></tr>
+     <tr><td>Comisión</td><td>Ida y vuelta por lote (fija o en %), con el tipo del BCE cuando hace falta</td></tr>
+     <tr><td>Swap largo, corto y triple</td><td>Tabla de Darwinex del día, con el día del triple swap</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="note">Perfil por defecto: MT5, cuenta en USD, datos de Dukascopy clonados a «(EST+07) New York Trading hours, US DST». Se puede cambiar.</p>
+ </div>
+</section>
+
+<section class="band" id="instalar" style="padding-top:0">
+ <div class="wrap two">
+  <div class="card">
+   <h3>Instalar la skill actual (Claude Code)</h3>
+   <p>Clona el repositorio en tu carpeta de skills y pídele la tabla de instrumentos compatibles de Darwinex. Así tienes siempre la versión actual; para actualizar, <code>git pull</code> en esa carpeta. Necesita Python 3.8+ y Chrome, Edge o Brave para el PDF.</p>
+   <pre id="cmd">git clone https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x.git ~/.claude/skills/instrumentos-darwinex-para-strategyquant-x</pre>
+   <button class="copy" id="copy" type="button">Copiar comando</button>
+  </div>
+  <div class="card">
+   <h3>Sin IA (la app «Instrumentos SQX»)</h3>
+   <p>El proyecto incluye también una app web con la misma lógica que la skill, sin cuentas de IA ni claves API. Está en pruebas y se ejecuta desde el código del repositorio; la skill, en cambio, se instala en Claude Code.</p>
+   <p style="margin-top:10px">Para probarla en el móvil: arráncala en el ordenador en modo red, conecta los dos dispositivos a la misma Wi-Fi y abre en el navegador del móvil la dirección que muestra el ordenador.</p>
+   <pre>python3 app/servidor.py --red</pre>
+   <p style="margin-top:10px">Para instalarla como app web en el móvil hace falta servirla por HTTPS. <a href="https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x/blob/main/app/README.md#ejecutarla-en-local">Guía en GitHub</a></p>
+  </div>
+ </div>
+</section>
+
+<section class="band closing">
+ <div class="wrap">
+  <h2>Enlaces</h2>
+  <div class="links" style="max-width:760px">
+   <a class="btn" href="https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x">Repositorio <small>código, README e instrucciones</small></a>
+   <a class="btn" href="https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x/blob/main/CHANGELOG.md">Notas de versiones <small>qué cambia en cada versión</small></a>
+   <a class="btn" href="https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x/tree/datos-spread">Datos del spread medio <small>se actualizan cada 15 min</small></a>
+  </div>
+  <p class="note" style="margin-top:22px">Proyecto personal de Kike Argandoña, hecho con Claude Code. No está afiliado a Darwinex ni a StrategyQuant; las marcas son de sus dueños. Los valores de ejemplo son del 1-12-2026 y cambian: vuelve a consultarlos antes de usarlos. No opera ni modifica SQX ni MetaTrader.</p>
+ </div>
+</section>
+
+<script>
+{
+ const rows=[
+  ["Nombre","EURUSD_Darwinex","XAUUSD_Darwinex"],
+  ["Tipo","Forex","Forex / CFD"],
+  ["Pip/Tick Size","0.0001","0.01"],
+  ["Point Value","100000","100"],
+  ["Tick real","0.00001","0.01"],
+  ["Default Spread","0.31 pips","41.23 pips"],
+  ["Comisión","5.45 USD/lote","0.005 %"],
+  ["Swap largo","-8.30","-53.30"],
+  ["Swap corto","1.30","29.40"],
+  ["Triple swap","WEDNESDAY","WEDNESDAY"]
+ ];
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ document.getElementById("rows").innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="n">${esc(r[1])}</td><td class="n">${esc(r[2])}</td></tr>`).join("");
+ const b=document.getElementById("copy");
+ b.addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(document.getElementById("cmd").textContent);b.textContent="Copiado"}
+  catch(e){b.textContent="Selecciónalo y cópialo a mano"}
+  setTimeout(()=>{b.textContent="Copiar comando"},2200);
+ });
+}
+</script>
+</body>
+</html>
