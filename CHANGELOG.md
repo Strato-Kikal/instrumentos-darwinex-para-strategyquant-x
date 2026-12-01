@@ -1,5 +1,11 @@
 # Cambios
 
+## 2.5.1 (2026-12-01): textos neutrales y avisos
+
+- Redacción técnica neutral en los mensajes y la documentación del criterio del spread medio: `scripts/tabla.py` («el criterio de la skill es…», «otra fuente verificable de spread medio con el mismo criterio»), `reference/tabla-reglas.md`, `reference/spread-slippage.md` y `examples/NDX.json` y `examples/BTCUSD.json`. La prueba `test_criterio_de_la_academia` pasa a llamarse `test_criterio_spread`. Las reglas y los cálculos no cambian. Las entradas anteriores de este registro se conservan tal cual.
+- Nuevo `NOTICE`: copyright, aviso de no afiliación y de marcas (StrategyQuant, SQX, Darwinex) y atribuciones de terceros (métricas AFM de Adobe y fuentes de datos). Aviso de no afiliación en los dos README.
+- La app no cambia de funcionamiento: sigue siendo la 2.5.0 (sin zip nuevo).
+
 ## 2.5.0 (2026-11-28): último spread con el mercado cerrado
 
 - **Mercado cerrado y spread medio pendiente → Default Spread = último spread de la última sesión abierta** (ask − bid de la última cotización de Darwinex antes del cierre, en pips, sin comisiones), provisional hasta la reapertura. Nueva fuente `cierre` (`cierre_utc`, `reabre_utc`); `tabla.validar` la rechaza si se consultó con el mercado ya abierto y siempre avisa de que es provisional. La media, cuando existe, tiene prioridad.

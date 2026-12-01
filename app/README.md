@@ -165,3 +165,5 @@ app/
 Basada en la skill de **Kike Argandona**. Licencia **MIT** (ver [LICENSE](../LICENSE)). Copyright (c) 2026 Kike Argandona.
 
 Herramienta de preparación de datos. No es asesoramiento financiero. Los CFD tienen un riesgo alto de pérdida. La app no se ha validado dentro de StrategyQuant X: introduce los valores a mano y compáralos con MT5 → Especificación.
+
+Proyecto independiente, sin afiliación ni respaldo de StrategyQuant ni de Darwinex. StrategyQuant, StrategyQuant X, SQX y Darwinex son marcas de sus titulares. Atribuciones y datos de terceros: [NOTICE](../NOTICE).

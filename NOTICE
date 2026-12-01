@@ -1,0 +1,19 @@
+Instrumentos Darwinex para StrategyQuant X / Instrumentos SQX
+Copyright (c) 2026 Kike Argandona
+Licencia MIT (ver LICENSE).
+
+Proyecto independiente. No está afiliado a StrategyQuant, Darwinex ni fxbluelabs, ni cuenta con su
+respaldo. StrategyQuant, StrategyQuant X, SQX y QuantDataManager son marcas de sus titulares;
+Darwinex es una marca de su titular. Se citan solo para indicar con qué productos funciona.
+
+Componentes y datos de terceros
+-------------------------------
+- app/sqx/metricas.py: anchos de glifo de Helvetica y Helvetica-Bold tomados de las métricas AFM
+  estándar de Adobe (Core 14).
+- Datos consultados en vivo, no incluidos en el código: condiciones de trading publicadas por
+  Darwinex (www.darwinex.com, help.darwinex.com), feed de precios que usa la web de Darwinex
+  (widgets.fxbluelabs.com) y tipos de referencia del Banco Central Europeo (www.ecb.europa.eu).
+  Cada dato se entrega con su fuente y su fecha; pertenecen a sus respectivos titulares.
+- Definiciones de casillas de StrategyQuant X citadas de su documentación y su foro, con enlace.
+
+Herramienta de preparación de datos. No es asesoramiento financiero.
