@@ -22,14 +22,14 @@ class TestCompletas(unittest.TestCase):
         self.assertEqual(r["estado"], "COMPLETA", r["avisos"])
         self.assertEqual((t["tipo"], t["pip_tick"], t["no_pip_tick"], t["point_value"]),
                          ("Forex", "0.0001", "0.00001", "100000"))
-        self.assertEqual((t["swap_largo"], t["swap_corto"], t["triple_swap"]), ("-8.30", "1.30", "WEDNESDAY"))
+        self.assertEqual((t["swap_largo"], t["swap_corto"], t["triple_swap"]), ("-8.00", "1.00", "WEDNESDAY"))
         self.assertEqual(t["spread"], "0.42")  # spread medio automático (0.4234 redondeado)
         self.assertEqual(t["fuentes"]["spread"]["tipo"], "promedio")
-        self.assertEqual(t["spread_instantaneo"], "0.5")  # 1.09712 − 1.09707 = 0.00005 → 0.5 pips
-        # Comisión 2.5 EUR por orden × 2 × EURUSD del BCE
+        self.assertEqual(t["spread_instantaneo"], "0.5")  # 1.10005 − 1.10000 = 0.00005 → 0.5 pips
+        # Comisión 3 EUR por orden × 2 × EURUSD del BCE (datos sintéticos)
         self.assertTrue(t["comision"].endswith(" aprox."))
         eurusd = [e for e in t["fuentes"]["comision"]["entradas"] if e["nombre"] == "tipo_cambio EURUSD"][0]
-        esperado = round(2.5 * 2 * float(eurusd["valor"]), 2)
+        esperado = round(3 * 2 * float(eurusd["valor"]), 2)
         self.assertAlmostEqual(float(t["comision"].split()[0]), esperado, places=2)
         self.assertEqual(t["nombre"], "EURUSD_Darwinex")
 
@@ -57,7 +57,7 @@ class TestCompletas(unittest.TestCase):
         t = preparar("USDJPY")["tabla"]
         self.assertEqual((t["pip_tick"], t["no_pip_tick"]), ("0.01", "0.001"))
         self.assertTrue(t["point_value"].endswith(" aprox."))
-        self.assertEqual(t["comision"], "5.00")  # 2.5 USD (divisa base) × 2, sin conversión
+        self.assertEqual(t["comision"], "6.00")  # 3 USD (divisa base) × 2, sin conversión
         self.assertTrue(t["swap_largo"].endswith(" aprox."))
         self.assertEqual((t["spread"], t["fuentes"]["spread"]["pip_fuente"]), ("0.98", "0.01"))
 
@@ -67,7 +67,7 @@ class TestCompletas(unittest.TestCase):
     def test_indice_tick_real_y_comision(self):
         t = preparar("NDX")["tabla"]
         self.assertEqual((t["pip_tick"], t["no_pip_tick"], t["point_value"], t["comision"], t["triple_swap"]),
-                         ("1", "0.1", "10", "5.50", "FRIDAY"))
+                         ("1", "0.1", "10", "6.00", "FRIDAY"))
         self.assertEqual(t["fuentes"]["no_pip_tick"]["formula"], "tick real (Pip/Tick Step) = tick_value ÷ contrato")
 
     def test_dukascopy(self):
@@ -84,7 +84,7 @@ class TestCompletas(unittest.TestCase):
     def test_oro_porcentaje(self):
         t = preparar("XAUUSD")["tabla"]
         self.assertEqual((t["modelo_comision"], t["comision"], t["pip_tick"], t["no_pip_tick"], t["point_value"]),
-                         ("Comisión en porcentaje", "0.005", "0.01", "0.01", "100"))
+                         ("Comisión en porcentaje", "0.006", "0.01", "0.01", "100"))
 
 
 class TestTextosParaSQX(unittest.TestCase):
@@ -101,14 +101,14 @@ class TestTextosParaSQX(unittest.TestCase):
         self.assertRegex(t["comision"], r"^\d+\.\d{2} USD por lote, ida y vuelta\naprox\. · cambio BCE "
                                         r"del \d{4}-\d{2}-\d{2}$")
         self.assertEqual(t["tipo_swap"], "Dinero / Money\nUSD por lote y día")
-        self.assertEqual((t["swap_largo"], t["swap_corto"]), ("-8.30", "1.30"))
+        self.assertEqual((t["swap_largo"], t["swap_corto"]), ("-8.00", "1.00"))
         self.assertEqual(t["rollover"], "23:59 · ajuste del perfil\nDatos: (EST+07) New York Trading "
                                         "hours, US DST")
         self.assertEqual(t["cobro_swap"], "17:00 Nueva York\n= 00:00 servidor MT5")
         self.assertIn("metatrader-time", r["fila_pdf"] and
                       [f for f in r["detalle"] if f["campo"] == "cobro_swap"][0]["explicacion"])
         pruebas = " ".join(r["pruebas_sqx"])
-        for esperado in ("1 lote", "23:59", "compra -8.30 USD", "WEDNESDAY, triple: -24.90",
+        for esperado in ("1 lote", "23:59", "compra -8.00 USD", "WEDNESDAY, triple: -24.00",
                          "0.42 pips × 0.0001 × Point Value 100000 = 4.20 USD", "ida y vuelta"):
             self.assertIn(esperado, pruebas)
 
@@ -120,11 +120,11 @@ class TestTextosParaSQX(unittest.TestCase):
         self.assertIn("FRIDAY", " ".join(r["pruebas_sqx"]))
         r = preparar("XAUUSD")
         t = r["textos"]
-        self.assertEqual(t["comision"], "0.005 % del valor, ida y vuelta")
-        # Precio de referencia = punto medio del feed: 3568.46 / 3568.87 en los datos guardados
-        self.assertIn("Comisión: 0.005 % de 356866.50 USD (1 lote a 3568.665) = 17.84 USD",
+        self.assertEqual(t["comision"], "0.006 % del valor, ida y vuelta")
+        # Precio de referencia = punto medio del feed: 2500.00 / 2500.41 en los datos sintéticos
+        self.assertIn("Comisión: 0.006 % de 250020.50 USD (1 lote a 2500.205) = 15.00 USD",
                       " ".join(r["pruebas_sqx"]))
-        self.assertEqual(t["swap_largo"], "-50.70")
+        self.assertEqual(t["swap_largo"], "-50.00")
 
     def test_etiquetas_de_sqx(self):
         nombres = {f["campo"]: f["casilla"] for f in preparar("EURUSD")["detalle"]}
@@ -245,7 +245,7 @@ class TestPendientes(unittest.TestCase):
         self.assertEqual(set(r["pendientes"]), {"swap_largo", "swap_corto", "triple_swap",
                                                 "tipo_swap", "cobro_swap"})
         self.assertTrue(r["estado_texto"].startswith("Datos incompletos · faltan: Swap largo, "))
-        self.assertEqual(r["textos"]["comision"], "0.1 % del valor, ida y vuelta")
+        self.assertEqual(r["textos"]["comision"], "0.08 % del valor, ida y vuelta")
 
     def test_discrepancia_resuelta_con_la_cotizacion(self):
         # NI225: tickValue 0.01 ÷ contrato 100 = 0.0001, pero tickSize = 1 y el feed cotiza en

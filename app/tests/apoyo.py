@@ -1,4 +1,4 @@
-"""Utilidades comunes de las pruebas: fuentes simuladas con respuestas reales guardadas."""
+"""Utilidades comunes de las pruebas: fuentes simuladas con datos sintéticos guardados (ver datos/LEEME.md)."""
 import contextlib
 import datetime as dt
 import json
@@ -61,7 +61,7 @@ def respuesta(nombre):
 
 def con_fecha(d, momento=None):
     """Pone updateDate de Darwinex 20 minutos antes de «momento» (por defecto, ahora): el JSON guardado
-    es del 2026-11-26 y la app avisa si Darwinex lleva días sin actualizarlo."""
+    lleva una fecha fija y la app avisa si Darwinex lleva días sin actualizarlo."""
     m = (momento or F.ahora_utc()) - dt.timedelta(minutes=20)
     d["updateDate"] = {"year": m.year, "monthValue": m.month, "dayOfMonth": m.day,
                        "hour": m.hour, "minute": m.minute}

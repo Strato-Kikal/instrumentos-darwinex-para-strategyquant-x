@@ -15,5 +15,7 @@ Componentes y datos de terceros
   (widgets.fxbluelabs.com) y tipos de referencia del Banco Central Europeo (www.ecb.europa.eu).
   Cada dato se entrega con su fuente y su fecha; pertenecen a sus respectivos titulares.
 - Definiciones de casillas de StrategyQuant X citadas de su documentación y su foro, con enlace.
+- app/tests/datos: datos sintéticos de prueba con la estructura de esas fuentes; no contienen
+  respuestas reales (ver app/tests/datos/LEEME.md).
 
 Herramienta de preparación de datos. No es asesoramiento financiero.

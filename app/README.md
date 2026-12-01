@@ -6,11 +6,17 @@ Se basa en la skill «Instrumentos Darwinex para StrategyQuant X» de este repos
 
 > Estado: versión 2.6.1 (Default Spread = spread medio automático de Darwinex, sin escribir nada; con el mercado cerrado y la media pendiente, el último spread antes del cierre; mientras la media no cubre 30 días, la tabla sale PROVISIONAL), para usar en local (ordenador, y móvil por la misma Wi-Fi). No está publicada en ningún alojamiento.
 
-## Descargar
+## Cómo obtenerla
 
-Descarga: [instrumentos-sqx-2.6.1.zip](https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x/releases/download/v2.6.1/instrumentos-sqx-2.6.1.zip) (todas las versiones en [Releases](https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x/releases)).
+La app está en pruebas y se ejecuta desde el código de este repositorio; no hay paquete de descarga. Los ZIP de versiones anteriores se retiraron de Releases.
 
-Descomprímelo, abre una terminal en la carpeta y ejecuta `python3 app/servidor.py` (detalles en «Ejecutarla en local»).
+```bash
+git clone https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x.git
+cd instrumentos-darwinex-para-strategyquant-x
+python3 app/servidor.py
+```
+
+Detalles y uso desde el móvil en «[Ejecutarla en local](#ejecutarla-en-local)». Para instalar la **skill** de Claude Code, sigue la [instalación del README principal](../README.md#instalación).
 
 ## Qué hace
 
@@ -73,7 +79,11 @@ Para usarla también desde el **móvil en la misma Wi-Fi**:
 python3 app/servidor.py --red
 ```
 
-El servidor muestra la dirección (por ejemplo, `http://192.168.1.20:8000`). macOS puede pedir permiso para aceptar conexiones entrantes. Para pararlo: `Ctrl+C`.
+1. Arranca el servidor en el ordenador con `--red`.
+2. Conecta el ordenador y el móvil a la misma Wi-Fi.
+3. Abre en el navegador del móvil la dirección que muestra el servidor (por ejemplo, `http://192.168.1.20:8000`).
+
+macOS puede pedir permiso para aceptar conexiones entrantes. Para pararlo: `Ctrl+C`. Así la app funciona en el navegador del móvil; para **instalarla como app web** hace falta servirla por HTTPS (ver la sección siguiente).
 
 Opciones: `--puerto 9000`, `--host`. Variables: `PORT` (alojamientos), `SQD_PERFIL` (perfil JSON de la skill; por defecto `~/strategyquant-darwinex-datos/perfil.json` si existe, si no `config/perfil.json`).
 
@@ -139,11 +149,11 @@ Decisiones conservadoras (para no inventar valores):
 ## Pruebas
 
 ```bash
-python3 -m unittest discover -s app/tests -v   # app (58 pruebas, sin red)
-python3 -m unittest discover -s tests -v       # skill (82 pruebas)
+python3 -m unittest discover -s app/tests -v   # app (81 pruebas, sin red)
+python3 -m unittest discover -s tests -v       # skill (110 pruebas)
 ```
 
-Las pruebas de la app usan respuestas reales guardadas el 2026-11-26 (`app/tests/datos/`), solo como material de prueba, y un `medias.json` con valores sintéticos (`apoyo.py`). Cubren: EURUSD, USDJPY, USDCAD, GBPJPY, NDX, GDAXI, NI225, XAUUSD, XTIUSD, BTCUSD y USATECHIDXUSD; símbolos desconocidos, fuera de alcance y mal escritos; datos incompletos o contradictorios de Darwinex; spread medio automático (criterio, periodo corto, pocas muestras, símbolo sin datos, archivo caído o dañado) y el muestreo (horarios de Nueva York y Londres, fines de semana, cotizaciones repetidas, ventana de 30 días, cambio de pip, ronda completa en disco); caída de Darwinex, del feed de precios, del BCE y de la página de costes; respuestas dañadas; errores de conexión; PDF; servidor, rutas y límite de consultas.
+Las pruebas de la app usan datos sintéticos: respuestas inventadas con la misma estructura que Darwinex, el feed de precios, el BCE y la página de costes (`app/tests/datos/`, ver su `LEEME.md`), y un `medias.json` también sintético (`apoyo.py`). La app sigue consultando las fuentes reales en cada uso. Cubren: EURUSD, USDJPY, USDCAD, GBPJPY, NDX, GDAXI, NI225, XAUUSD, XTIUSD, BTCUSD y USATECHIDXUSD; símbolos desconocidos, fuera de alcance y mal escritos; datos incompletos o contradictorios de Darwinex; spread medio automático (criterio, periodo corto, pocas muestras, símbolo sin datos, archivo caído o dañado) y el muestreo (horarios de Nueva York y Londres, fines de semana, cotizaciones repetidas, ventana de 30 días, cambio de pip, ronda completa en disco); caída de Darwinex, del feed de precios, del BCE y de la página de costes; respuestas dañadas; errores de conexión; PDF; servidor, rutas y límite de consultas.
 
 ## Estructura
 
