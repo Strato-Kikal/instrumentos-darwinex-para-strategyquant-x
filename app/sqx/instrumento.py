@@ -41,6 +41,9 @@ DUKASCOPY = {"USATECHIDXUSD": "NDX", "USA30IDXUSD": "WS30", "USA500IDXUSD": "SP5
 # índices 6 → viernes, metales 4 → miércoles).
 DIAS = {1: "SUNDAY", 2: "MONDAY", 3: "TUESDAY", 4: "WEDNESDAY", 5: "THURSDAY", 6: "FRIDAY",
         7: "SATURDAY"}
+# Darwinex actualiza su JSON varias veces al día en días laborables; 4 días cubren un fin de
+# semana largo. Más antiguo: los swaps y la comisión pueden no ser los de hoy.
+DARWINEX_ANTIGUO = dt.timedelta(days=4)
 FECHA_NOTAS = "2026-11-26"
 NOTAS_TRIPLE = {
     "forex": ("WEDNESDAY", "Swaps are charged daily at 17:00 NY City time. Wednesday swaps are "
@@ -264,8 +267,20 @@ class Preparacion:
     def preparar(self):
         dx, hora_dx = self.fuentes.darwinex()  # sin Darwinex no hay tabla: FuenteError sube
         act = fecha_actualizacion(dx)
-        self.consulta("Darwinex (condiciones de trading)", URL_DARWINEX, hora_dx, "correcto",
-                      f"datos actualizados por Darwinex el {act:%Y-%m-%d %H:%M} UTC" if act else "")
+        antiguo = act is not None and hora_dx - act > DARWINEX_ANTIGUO
+        self.consulta("Darwinex (condiciones de trading)", URL_DARWINEX, hora_dx,
+                      "desactualizado" if antiguo else "correcto",
+                      f"datos actualizados por Darwinex el {act:%Y-%m-%d %H:%M} UTC" if act
+                      else "Darwinex no indica cuándo actualizó los datos")
+        if antiguo:
+            dias = (hora_dx - act).days
+            self.avisos.append(
+                f"Darwinex no actualiza sus condiciones de trading desde el {act:%Y-%m-%d %H:%M} UTC "
+                f"(hace {dias} días): swaps, comisión y contrato pueden no ser los de hoy. "
+                "Compruébalos en MT5 → Observación del mercado → Especificación antes de usarlos.")
+        elif act is None:
+            self.avisos.append("Darwinex no indica cuándo actualizó sus condiciones de trading: "
+                               "comprueba swaps y comisión en MT5 → Especificación antes de usarlos.")
         self.clase, self.r, self.ticker = buscar(dx, self.simbolo)
         self.hora_dx, self.f_dx = hora_dx, hora_dx.date().isoformat()
         self.act = act
@@ -463,6 +478,8 @@ class Preparacion:
                 self.avisos.append("El spread instantáneo sale de esa cotización congelada: no se "
                                    "muestra.")
                 self.inst = None
+            # Tampoco vale como precio de referencia de la comprobación de la comisión en %
+            self.cotizacion = None
         valor, f = tabla.spread_desde_medias(self.ticker, medias, self.pip(), self.ahora)
         if tabla.es_pendiente(valor) and not hielo:
             valor, f = self.spread_cierre_local() or (valor, f)
@@ -539,6 +556,8 @@ class Preparacion:
             fragmento, hora = self.fuentes.costes()
         except FuenteError as e:
             self.consulta("Ayuda de Darwinex (costes)", URL_COSTES, None, "fallo", e.motivo)
+            self.avisos.append(f"No se pudo consultar la ayuda de costes de Darwinex ({e.motivo}): "
+                               "la comisión queda PENDIENTE DE VERIFICAR. Vuelve a intentarlo en un rato.")
             return self.pend("comision", "no se pudo confirmar hoy que Darwinex publica la comisión "
                                          f"por orden ({e.motivo})")
         self.consulta("Ayuda de Darwinex (costes)", URL_COSTES, hora,
@@ -848,6 +867,11 @@ def pruebas_sqx(tabla_d, perfil, precio=None):
         if linea.startswith("Swap"):
             linea += f" (rollover de SQX a las {rollover})"
         pruebas.append(linea + ".")
+    if "comisión (hace falta el precio de entrada)" in op["faltan"]:
+        pruebas.append(f"Comisión: {tabla_d['comision']} % del valor de la operación, ida y vuelta "
+                       f"(precio de entrada × Point Value {tabla_d['point_value']} × lotes); el feed no "
+                       "da ahora un precio fiable: calcula el importe con el precio de entrada del "
+                       "backtest.")
     if op["lineas"]:
         pruebas.append("La comisión va en su casilla y el spread en la suya: comprueba que el "
                        "backtest no cobra ninguno dos veces.")

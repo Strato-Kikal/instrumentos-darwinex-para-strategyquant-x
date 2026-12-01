@@ -59,9 +59,18 @@ def respuesta(nombre):
     return (DATOS / nombre).read_bytes()
 
 
-def darwinex_modificado(cambio):
-    """Bytes del JSON de Darwinex tras aplicar cambio(dict)."""
-    d = json.loads(respuesta("darwinex.json"))
+def con_fecha(d, momento=None):
+    """Pone updateDate de Darwinex 20 minutos antes de «momento» (por defecto, ahora): el JSON guardado
+    es del 2026-11-26 y la app avisa si Darwinex lleva días sin actualizarlo."""
+    m = (momento or F.ahora_utc()) - dt.timedelta(minutes=20)
+    d["updateDate"] = {"year": m.year, "monthValue": m.month, "dayOfMonth": m.day,
+                       "hour": m.hour, "minute": m.minute}
+    return d
+
+
+def darwinex_modificado(cambio, momento=None):
+    """Bytes del JSON de Darwinex (con updateDate reciente) tras aplicar cambio(dict)."""
+    d = con_fecha(json.loads(respuesta("darwinex.json")), momento)
     cambio(d)
     return json.dumps(d).encode()
 
@@ -79,7 +88,7 @@ def fuentes_simuladas(fallos=(), sustituir=None, hora=None):
             if url.startswith(prefijo):
                 return datos, hora or F.ahora_utc()
         if url == F.URL_DARWINEX:
-            datos = respuesta("darwinex.json")
+            datos = darwinex_modificado(lambda d: None, hora)
         elif url.startswith(F.URL_PRECIOS.split("{")[0]):
             datos = respuesta("precios.json")
         elif url == F.URL_BCE:

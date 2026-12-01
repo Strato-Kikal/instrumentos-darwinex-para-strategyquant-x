@@ -231,11 +231,12 @@ class TestPendientes(unittest.TestCase):
 
     def test_petroleo_swap_del_miercoles_queda_pendiente(self):
         def miercoles(d):
-            d["updateDate"].update({"dayOfMonth": 25, "dayOfWeek": "WEDNESDAY", "hour": 15})
-        r = preparar("XTIUSD", sustituir={URL_DARWINEX: darwinex_modificado(miercoles)})
+            d["updateDate"].update({"year": 2026, "monthValue": 11, "dayOfMonth": 25,
+                                    "dayOfWeek": "WEDNESDAY", "hour": 15, "minute": 0})
+        r = preparar("XTIUSD", sustituir={URL_DARWINEX: darwinex_modificado(miercoles)}, hora=JUEVES)
         self.assertEqual(set(r["pendientes"]), {"swap_largo", "swap_corto", "triple_swap", "tipo_swap"})
         self.assertIn("1/3 del normal", r["tabla"]["fuentes"]["swap_largo"]["motivo"])
-        r = preparar("XAUUSD", sustituir={URL_DARWINEX: darwinex_modificado(miercoles)})
+        r = preparar("XAUUSD", sustituir={URL_DARWINEX: darwinex_modificado(miercoles)}, hora=JUEVES)
         self.assertFalse(tabla.es_pendiente(r["tabla"]["swap_largo"]))  # solo petróleo y gas
 
     def test_cripto_swaps_y_triple(self):
@@ -269,6 +270,12 @@ class TestPendientes(unittest.TestCase):
         self.assertIn("no da una cotización nueva de BTCUSD", r["tabla"]["fuentes"]["spread"]["motivo"])
         self.assertNotIn("spread_instantaneo", r["tabla"])  # no se muestra una cotización congelada
         self.assertTrue(any("congelada" in a for a in r["avisos"]))
+        # Regresión 2.6.1: la comprobación de la comisión en % usaba el precio congelado
+        precio = "58850"  # mitad de bid/ask congelados de precios.json
+        com = [p for p in r["pruebas_sqx"] if p.startswith("Comisión")]
+        self.assertEqual(len(com), 1, r["pruebas_sqx"])
+        self.assertIn("precio de entrada del backtest", com[0])
+        self.assertNotIn(precio, " ".join(r["pruebas_sqx"]))
 
     def test_datos_incompletos_de_darwinex(self):
         def quitar(d):
@@ -330,6 +337,27 @@ class TestFallosDeFuentes(unittest.TestCase):
         self.assertEqual(r["pendientes"], ["comision"])
         r = preparar("NDX", sustituir={URL_COSTES: b"<html>otra cosa</html>"})
         self.assertEqual(r["pendientes"], ["comision"])
+
+    def test_pagina_de_costes_caida_avisa(self):
+        # Regresión 2.6.1: la comisión quedaba pendiente sin ningún aviso
+        r = preparar("NDX", fallos=[URL_COSTES])
+        self.assertTrue(any("ayuda de costes" in a and "PENDIENTE" in a for a in r["avisos"]), r["avisos"])
+
+    def test_darwinex_desactualizado_avisa(self):
+        # Regresión 2.6.1: un JSON de Darwinex de hace días salía como «correcto» y sin aviso
+        def viejo(d):
+            d["updateDate"] = {"year": 2026, "monthValue": 11, "dayOfMonth": 20, "hour": 16, "minute": 39}
+        r = preparar("EURUSD", sustituir={URL_DARWINEX: darwinex_modificado(viejo)}, hora=JUEVES)
+        dx = [c for c in r["consultas"] if c["url"] == URL_DARWINEX][0]
+        self.assertEqual(dx["estado"], "desactualizado")
+        self.assertTrue(any("2026-11-20 16:39" in a and "hace 6 días" in a for a in r["avisos"]), r["avisos"])
+        # Reciente (fin de semana incluido) no avisa
+        r = preparar("EURUSD", hora=JUEVES)
+        self.assertEqual([c["estado"] for c in r["consultas"] if c["url"] == URL_DARWINEX], ["correcto"])
+        self.assertFalse(any("no actualiza sus condiciones" in a for a in r["avisos"]))
+        # Sin fecha: aviso
+        r = preparar("EURUSD", sustituir={URL_DARWINEX: darwinex_modificado(lambda d: d.pop("updateDate"))})
+        self.assertTrue(any("no indica cuándo" in a for a in r["avisos"]))
 
     def test_respuesta_dañada_de_darwinex(self):
         with self.assertRaises(FuenteError):
