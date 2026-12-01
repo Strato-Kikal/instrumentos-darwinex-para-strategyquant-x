@@ -3,6 +3,7 @@
 ## Sin publicar
 
 - **Datos de prueba sintéticos**: `app/tests/datos/` ya no guarda respuestas reales de Darwinex, del feed de precios, del BCE ni de la página de costes; ahora son datos inventados con la misma estructura. Las pruebas comprueban lo mismo (81 en la app, 110 en la skill); solo cambian los valores esperados. La app y la skill siguen consultando las fuentes reales.
+- **Presentación pública** en GitHub Pages (`docs/index.html`), enlazada como «Ver presentación» al principio del README.
 - **Sin paquetes ZIP de la app**: se retiran de Releases los `instrumentos-sqx-*.zip` de las versiones 2.2.0 a 2.6.1 (las notas y etiquetas se conservan). El README de la app explica cómo ejecutarla desde el repositorio y cómo probarla en el móvil por la misma Wi-Fi.
 - Prueba de la app `test_nombre_archivo` con hora fija de mercado abierto: con la hora real fallaba después del cierre de NI225 (20:59 UTC), porque entonces la tabla sale PROVISIONAL con el último spread. Fallaba igual en la 2.6.1 y la 2.6.2; el código de la app no cambia.
 

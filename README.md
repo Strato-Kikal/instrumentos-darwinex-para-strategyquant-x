@@ -1,5 +1,7 @@
 # Instrumentos Darwinex para StrategyQuant X
 
+**[Ver presentación](https://strato-kikal.github.io/instrumentos-darwinex-para-strategyquant-x/)**
+
 [![pruebas](https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x/actions/workflows/pruebas.yml/badge.svg)](https://github.com/Strato-Kikal/instrumentos-darwinex-para-strategyquant-x/actions/workflows/pruebas.yml)
 
 Skill de Claude Code que prepara, en PDF, la tabla de configuración de símbolos para **StrategyQuant X (build 143)** con el bróker **Darwinex**: Pip/Tick, Point Value, tick real, spread medio, comisión, swaps y triple swap. Cada dato lleva su fuente y su fecha, y cada cálculo su fórmula y sus entradas.
