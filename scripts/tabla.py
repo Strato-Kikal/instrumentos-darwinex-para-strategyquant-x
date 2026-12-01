@@ -18,8 +18,6 @@ El PDF lleva dos tablas:
                                             antes del cierre, provisional)
   tabla.py muestreo                         estado del muestreo automático: última ronda,
                                             símbolos sin cotización nueva y muestras por símbolo
-  tabla.py prueba <SIMBOLO|json> --precio P  operación de prueba para StrategyQuant X: costes
-                                            esperados (spread, comisión, swap y triple swap)
   tabla.py perfil                           muestra el perfil activo y sus ajustes personales
   tabla.py navegador                        muestra el navegador que imprimirá el PDF
   tabla.py rutas
@@ -140,9 +138,9 @@ def motivo_sin_spread_medio(simbolo, promedio_darwinex=None):
                  "frente a Darwinex")
     pd = (f" ({promedio_darwinex}; Darwinex no publica su periodo ni su unidad)"
           if promedio_darwinex else ", si lo publica (sin periodo ni unidad conocidos)")
-    return (f"{causa}. Alternativas, sin aplicar: 1) medir el spread medio de 30 días y 24 horas en "
-            f"MT5 conectado a Darwinex; 2) el promedio que publica Darwinex{pd}; 3) otra fuente "
-            "verificable de spread medio con el mismo criterio")
+    return (f"{causa}. Usa el muestreo automático (tabla.py spread); otras fuentes posibles, sin "
+            f"aplicar: el promedio que publica Darwinex{pd} u otra fuente verificable de spread "
+            "medio con el mismo criterio")
 
 
 def es_muestreo(f):
@@ -789,6 +787,10 @@ def congelado(simbolo, medias):
     return e if isinstance(e, dict) else None
 
 
+# Final del motivo de un símbolo congelado sin muestras suficientes (la app pone el suyo)
+FIN_CONGELADO = "Se rellena solo cuando el feed vuelva a dar cotizaciones nuevas"
+
+
 def texto_congelado(simbolo, e, intervalo=INTERVALO_MUESTREO):
     horas = int(e.get("rondas", 0)) * int(intervalo) / 60
     return (f"el feed de precios de Darwinex no da una cotización nueva de {simbolo} desde el "
@@ -807,7 +809,7 @@ def _spread_medio(simbolo, medias, pip, ahora):
         return PEND, {"tipo": "pendiente", "motivo": (
             f"{texto_congelado(s, hielo, medias.get('intervalo_min', INTERVALO_MUESTREO))}. Lleva "
             f"{n} de las {MIN_MUESTRAS} muestras necesarias; no se sustituye por el spread "
-            "instantáneo. Si persiste, mide el spread medio en MT5 conectado a Darwinex")}
+            f"instantáneo. {FIN_CONGELADO}")}
     if not isinstance(info, dict):
         return PEND, {"tipo": "pendiente", "motivo": (
             f"el muestreo automático todavía no tiene datos de {s}"
@@ -1580,9 +1582,10 @@ def dinero(n):
 
 
 def operacion_prueba(d, precio=None, lotes=Decimal(1)):
-    """Costes que StrategyQuant X debería cargar a una operación de prueba con la tabla d, para
-    contrastarlos a mano en un backtest. Devuelve {"lineas": [...], "faltan": [...]}: cada línea
-    dice qué importe esperar (USD); «faltan» lista lo que no se puede calcular.
+    """Costes que StrategyQuant X debería cargar a una operación de 1 lote con la tabla d. Solo lo
+    usa la app Instrumentos SQX (sección «Comprobaciones pendientes en SQX»); la skill no pide
+    pruebas en SQX. Devuelve {"lineas": [...], "faltan": [...]}: cada línea dice qué importe
+    esperar (USD); «faltan» lista lo que no se puede calcular.
     precio: precio de entrada (hace falta con la comisión en porcentaje)."""
     lineas, faltan = [], []
     pv, pip = num_tabla(d.get("point_value")), num_tabla(d.get("pip_tick"))
@@ -1625,24 +1628,6 @@ def operacion_prueba(d, precio=None, lotes=Decimal(1)):
             faltan.append("triple swap")
         lineas.append(texto + ap("swap_largo", "swap_corto"))
     return {"lineas": lineas, "faltan": faltan}
-
-
-def cmd_prueba(a):
-    """Operación de prueba para comprobar la tabla dentro de StrategyQuant X."""
-    perfil = cargar_perfil(a.perfil)
-    clave, d, r = cargar_tabla(a.simbolo, perfil)
-    informe(clave or a.simbolo, r)
-    if r.estado == "NO VÁLIDA":
-        return 1
-    op = operacion_prueba(d, a.precio, Decimal(a.lotes))
-    print(f"Operación de prueba en StrategyQuant X ({a.lotes} lote(s), backtest de {d['simbolo']}):")
-    for l in op["lineas"]:
-        print(f"  • {l}")
-    if op["faltan"]:
-        print(f"  Sin calcular: {', '.join(op['faltan'])}")
-    print("  Resultado: anótalo como «comprobado en SQX» solo si lo ves en la lista de operaciones "
-          "del backtest; si no cuadra, no cambies la tabla a ojo: avisa con la captura")
-    return 0
 
 
 def cmd_perfil(a):
@@ -1695,10 +1680,6 @@ def main(argv=None):
     x.add_argument("--url", help=argparse.SUPPRESS); x.set_defaults(f=cmd_spread)
     x = s.add_parser("muestreo"); x.add_argument("simbolos", nargs="*")
     x.add_argument("--url", help=argparse.SUPPRESS); x.set_defaults(f=cmd_muestreo)
-    x = s.add_parser("prueba", parents=[comun]); x.add_argument("simbolo")
-    x.add_argument("--precio", help="precio de entrada (necesario con comisión en porcentaje)")
-    x.add_argument("--lotes", default="1", help="lotes de la operación (por defecto 1)")
-    x.set_defaults(f=cmd_prueba)
     x = s.add_parser("perfil", parents=[comun]); x.set_defaults(f=cmd_perfil)
     x = s.add_parser("navegador", parents=[nav]); x.set_defaults(f=cmd_navegador)
     x = s.add_parser("rutas", parents=[comun]); x.set_defaults(f=cmd_rutas)

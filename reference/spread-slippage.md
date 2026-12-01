@@ -98,7 +98,7 @@ No consultes el endpoint interno de la página ni la «scrapees» seleccionando 
 - **No**: índices (NDX, GDAXI, NI225…), petróleo (XTIUSD), gas, cripto (BTCUSD…).
 
 Sin dato verificable, Default Spread queda **PENDIENTE DE VERIFICAR** y la tabla **INCOMPLETA**. El motivo indica las alternativas, **sin aplicarlas**:
-1. medir el spread medio de 30 días y 24 horas en MT5 conectado a Darwinex;
+1. el muestreo automático (`tabla.py spread`), la fuente principal desde el 2026-11-28;
 2. el promedio que publica Darwinex (`spreadAverage` en sus datos), avisando de que no indica su periodo ni su unidad (el 2026-11-26 daba entre un 10 % y un 50 % menos que Forex Benchmark: EURUSD 0.38 frente a 0.42, USDJPY 0.47 frente a 0.98);
 3. otra fuente verificable de spread medio con el mismo criterio.
 
@@ -144,7 +144,6 @@ Con el Pip/Tick Size de la skill (forex 0.0001, JPY 0.01, XAUUSD 0.01), el valor
 Puede anotarse en `spread_instantaneo` (opcional) para comparar, **nunca en Default Spread**:
 
 - Columna «Current spread» de https://www.darwinex.com/forex-cfds/forex (sin caché) o el feed que usa esa tabla: `curl -s "https://widgets.fxbluelabs.com/webwidgets/getPriceData.aspx?id=Darwinex&f=bid,ask&s=EURUSD"`. Spread = ask − bid, pasado a pips con Pip/Tick Size.
-- O una captura de MT5 → Observación de mercado (columna Spread, en puntos): `pips = puntos × punto de MT5 ÷ Pip/Tick Size`.
 - Fuente `observado`: `url`, `fecha`, `hora_utc`, `unidad` (`pips`, `puntos` o `precio`), `lectura` y, si es en puntos, `punto`.
 
 Si el medio y el instantáneo se diferencian más de 5 veces, el script avisa (el instantáneo es una sola lectura). Con el mercado cerrado, el instantáneo puede no ser representativo.

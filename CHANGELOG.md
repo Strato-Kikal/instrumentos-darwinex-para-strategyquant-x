@@ -1,5 +1,14 @@
 # Cambios
 
+## 2.6.2 (2026-12-01): la skill termina sin validaciones manuales
+
+- **Sin pasos en MT5 ni en SQX**: la skill ya no pide abrir MetaTrader 5 ni StrategyQuant X, ni hacer backtests. Una tabla queda COMPLETA cuando todos sus datos tienen fuente y pasan las comprobaciones automáticas de `tabla.py` (fuentes, fechas, unidades, fórmulas y coherencia). Lo que no tiene respaldo en las fuentes sigue PENDIENTE DE VERIFICAR con su motivo, y el spread de menos de 30 días sigue PROVISIONAL.
+- Retirado: la orden `tabla.py prueba`, el paso 5 de la entrega de `SKILL.md` («validada en SQX»), la fila «Revisión final» de `reference/tabla-reglas.md`, las secciones «Prueba en StrategyQuant X» y «Comprobaciones por símbolo» de `reference/verificacion-fuentes.md`, la sección de comprobaciones de `templates/confirmado.md` y las remisiones a MT5 de los motivos de pendiente (spread medio, Pip/Tick, triple swap de XTIUSD/XNGUSD, swaps de cripto) y de los ejemplos. `guias/coherencia.md` queda como lista opcional.
+- La comisión ida y vuelta (fija y en %) se documenta como criterio de la skill, con sus fuentes.
+- La app «Instrumentos SQX» no cambia: conserva su sección opcional «Comprobaciones pendientes en SQX» y su texto para el feed congelado (comprobado con 29 casos antes y después, sin diferencias).
+- Pruebas: skill 105 → 110 (nueva `TestSinValidacionManual`: estados COMPLETA, PROVISIONAL e INCOMPLETA y documentos de la skill sin pasos manuales); app 81, sin cambios.
+- La app no cambia de funcionamiento: sigue siendo la 2.6.1 (sin zip nuevo; la descarga sigue siendo `instrumentos-sqx-2.6.1.zip`).
+
 ## 2.6.1 (2026-12-01): avisos de datos desactualizados y CI estable
 
 - **Darwinex desactualizado**: si `updateDate` del JSON de Darwinex tiene más de 4 días, la consulta sale «desactualizado» (en rojo en la app) y un aviso pide comprobar swaps, comisión y contrato en MT5 antes de usarlos; si no trae fecha, también avisa. Antes salía «correcto» aunque los swaps fueran de hace días.

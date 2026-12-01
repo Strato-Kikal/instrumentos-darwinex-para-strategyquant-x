@@ -15,9 +15,7 @@ Contraste de unidades, spread y comisiones con fuentes oficiales, consultadas el
 
 ## Decisión aplicada
 
-La skill pone en SQ la comisión por orden × 2. Hay una base suficiente: Darwinex documenta el «por orden» y un administrador de StrategyQuant dice que SQ trata el valor como ida y vuelta. Lo que no queda cerrado es si la **build 143** se comporta así, porque la documentación formal no lo dice.
-
-**PENDIENTE DE VERIFICAR (una sola vez, en StrategyQuant build 143):** haz un backtest con una sola operación de 1 lote y la comisión de un símbolo (p. ej., NDX 5.50). En la lista de operaciones, la comisión cobrada debe ser 5.50 (ida y vuelta). Si sale 11.00, SQ cobra por lado: cambia `FACTOR_IDA_VUELTA` a 1 en `scripts/tabla.py` y avisa en el CHANGELOG.
+La skill pone en SQ la comisión por orden × 2. Hay una base suficiente: Darwinex documenta el «por orden» y un administrador de StrategyQuant dice que SQ trata el valor como ida y vuelta. La documentación formal no lo dice para la build 143; es el criterio de la skill, registrado como cálculo con sus fuentes (`FACTOR_IDA_VUELTA` en `scripts/tabla.py`). No requiere ninguna comprobación manual: si StrategyQuant publica otra regla, se cambia esa constante y se anota en el CHANGELOG.
 
 ## Spread medio de Forex Benchmark (2026-11-27)
 
@@ -43,7 +41,7 @@ La skill pone en SQ la comisión por orden × 2. Hay una base suficiente: Darwin
 | Muestra cada 15 minutos | Según GitHub | Las tareas programadas de GitHub Actions pueden retrasarse en horas de mucha carga; el número real de muestras queda en `muestras` |
 | La media converge con la de Forex Benchmark | Pendiente | Forex Benchmark promedia minuto a minuto. Comparar cuando haya 30 días de muestras (a partir del 2026-12-29) |
 
-**Comprobación pendiente en StrategyQuant build 143:** con una operación de 1 lote, el coste del spread debe ser Default Spread × valor del pip, y la comisión debe cobrarse una sola vez, aparte del spread.
+Criterio de la skill, documentado arriba: con una operación de 1 lote, el coste del spread es Default Spread × valor del pip, y la comisión se cobra una sola vez, aparte del spread.
 
 ## Revisión del 2026-12-01
 
@@ -52,30 +50,15 @@ La skill pone en SQ la comisión por orden × 2. Hay una base suficiente: Darwin
 | Comisión de forex y materias primas ≈ 0.005 % del nominal ida y vuelta, en la divisa base | Verificado | help.darwinex.com/execution-costs: «gross commission would be around 0.005% of the trade's nominal value in the base currency … EURUSD … total round-trip cost would be 5€ (commissions are displayed per order …)» |
 | XTIUSD y XNGUSD sin triple swap; el miércoles la tabla muestra 1/3 | Verificado | help.darwinex.com/swaps-xtiusd-xngusd (cita en tabla-reglas.md) |
 | Swap «Money» de SQX = lote × tasa × días; spread en pips | Verificado | strategyquant.com/doc/data-settings/ (act. 2025-09-09): «Money: Swap = Lot Size × Swap Rate × Days»; «Spread: Define the Bid–Ask difference in pips» |
-| Unidad de la comisión «Percentage based» de SQX (¿0.005 = 0.005 %?) y si es ida y vuelta | **Pendiente** | La documentación no lo dice. Se comprueba con la operación de prueba (abajo) |
-| Cómo indicar en SQX «sin triple swap» (XTIUSD, XNGUSD) | **Pendiente** | La documentación no lo dice |
-| NI225: tickValue 0.01 incoherente con contrato 100 y tickSize 1 | Resuelto con evidencia | Cotización del feed en enteros; swap coherente con el contrato 100 (tabla-reglas.md). Falta confirmarlo en MT5 → Especificación |
-| Swaps y triple de cripto | **Pendiente** | No hay documentación de Darwinex sobre su unidad; falta MT5 → Especificación |
+| Unidad de la comisión «Percentage based» de SQX (0.005 = 0.005 %) y si es ida y vuelta | Criterio de la skill | La documentación no lo dice. La skill escribe el porcentaje tal como lo publica Darwinex (× 2, ida y vuelta), igual que la comisión fija; si StrategyQuant documenta otra unidad, se cambia la regla |
+| Cómo indicar en SQX «sin triple swap» (XTIUSD, XNGUSD) | **Pendiente** | La documentación no lo dice: Triple swap queda PENDIENTE en esas tablas, con ese motivo |
+| NI225: tickValue 0.01 incoherente con contrato 100 y tickSize 1 | Resuelto con evidencia | Cotización del feed en enteros; swap coherente con el contrato 100 (tabla-reglas.md). Pip/Tick Step = tickSize (1) solo si la cotización lo confirma; si no, PENDIENTE |
+| Swaps y triple de cripto | **Pendiente** | No hay documentación de Darwinex sobre su unidad ni sobre el triple: quedan PENDIENTE en las tablas de cripto, con ese motivo |
 | Feed de precios de cripto | Fallo de la fuente | BTCUSD/ETHUSD repiten la misma cotización desde al menos el 2026-11-26 con el mercado abierto |
 
-## Prueba en StrategyQuant X (la hace el usuario; nada se da por validado sin ella)
+## Sin validación manual
 
-`tabla.py prueba <SÍMBOLO> [--precio P]` (o la app, en «Comprobaciones pendientes en SQX») calcula lo que SQX debe cargar a una operación de 1 lote: coste del spread (Default Spread × Pip/Tick Size × Point Value), comisión (importe fijo o % del valor = precio × Point Value), swap de un rollover normal y swap del día del triple (× 3). En SQX: backtest con una sola operación, abrir la lista de operaciones y comparar. Si la comisión sale el doble, SQX la cobra por lado (cambia `FACTOR_IDA_VUELTA`); si la de porcentaje sale 100 veces mayor o menor, SQX usa otra unidad. Para XTIUSD/XNGUSD, probar qué valor de Triple swap hace que una operación que cruce el miércoles cargue 1 swap.
-
-### Comprobaciones por símbolo (valores del 2026-12-01; nada de esto se ha hecho aún en SQX ni en MT5)
-
-Swaps, precios y tipos de cambio cambian cada día: antes de la prueba, vuelve a preparar la tabla y toma los importes de «Comprobaciones pendientes en SQX» de ese PDF. Backtest de una sola operación de 1 lote; los importes salen en la lista de operaciones.
-
-| Símbolo | Dónde | Dato a mirar | Resultado esperado |
-|---|---|---|---|
-| EURUSD (spread y swap normal) | SQX, operación comprada y cerrada sin cruzar rollover; otra mantenida una noche de lunes, martes o jueves | Coste del spread; swap de esa noche | Spread = Default Spread × 0.0001 × 100000 = Default Spread × 10 USD (cuando Default Spread deje de estar pendiente). Swap compra = Swap largo (−8.30 USD el 2026-12-01) |
-| EURUSD (swap triple) | SQX, compra mantenida la noche del miércoles | Swap de esa noche | 3 × Swap largo (−24.90 USD el 2026-12-01) |
-| NDX (comisión fija) | SQX | Comisión de la operación | 5.50 USD. Si sale 11.00, SQX la cobra por lado: cambiar `FACTOR_IDA_VUELTA` |
-| NDX (swap triple) | SQX, compra mantenida la noche del viernes | Swap de esa noche | 3 × Swap largo (−133.17 USD el 2026-12-01) |
-| XAUUSD (comisión en %) | SQX | Comisión de la operación y precio de entrada | 0.005 % × precio de entrada × 100 (18.06 USD a 3611.545). 2× = por lado; 100× mayor o menor = SQX usa otra unidad (0.005 como fracción, o en puntos básicos) |
-| NI225 | MT5 → Observación del mercado → Especificación | Contract size, Tick size y paso de la cotización | Contract size 100, Tick size 1 y cotización en enteros: confirma Pip/Tick Step = 1 y Point Value = 100 JPY (0.63 USD aprox. el 2026-12-01). Si MT5 da otro contrato, la tabla está mal |
-| XTIUSD, XNGUSD | MT5 → Especificación; luego SQX con una compra que cruce la noche del miércoles | «Día del swap triple» de MT5; en SQX, qué valor de Triple swap carga 1 swap (no 3) ese miércoles | MT5: miércoles (multiplica ×3 el swap mostrado a 1/3 ⇒ cobro neto ≈ 1 día). SQX: resultado desconocido; hasta verlo, Triple swap sigue PENDIENTE |
-| BTCUSD, ETHUSD | MT5 → Especificación | Tipo de swap, swap largo/corto y día del swap triple | Desconocido: Darwinex da swapLong −21.456 (BTCUSD) y −0.597 (ETHUSD) sin unidad, y tripleSwapDay = 5 (jueves). Si MT5 dice «en dinero» por lote, la tabla puede usarlos tal cual; si dice «en puntos» o «en %», hay que convertirlos. Spread: PENDIENTE mientras el feed siga congelado |
+La skill no pide abrir MetaTrader 5 ni StrategyQuant X, ni hacer backtests. Una tabla queda COMPLETA cuando todos sus datos tienen fuente y pasan las validaciones automáticas de `tabla.py` (fuentes, fechas, unidades, fórmulas y coherencia). Lo que no tiene respaldo suficiente en las fuentes (los puntos **Pendiente** de arriba) queda PENDIENTE DE VERIFICAR en la tabla, con su motivo. La app Instrumentos SQX conserva su sección opcional «Comprobaciones pendientes en SQX».
 
 ## Otros puntos pendientes
 
