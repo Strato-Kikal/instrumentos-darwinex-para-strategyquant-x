@@ -1,5 +1,9 @@
 # Cambios
 
+## Sin publicar
+
+- Prueba de la app `test_nombre_archivo` con hora fija de mercado abierto: con la hora real fallaba después del cierre de NI225 (20:59 UTC), porque entonces la tabla sale PROVISIONAL con el último spread. Fallaba igual en la 2.6.1 y la 2.6.2; el código de la app no cambia.
+
 ## 2.6.2 (2026-12-01): la skill termina sin validaciones manuales
 
 - **Sin pasos en MT5 ni en SQX**: la skill ya no pide abrir MetaTrader 5 ni StrategyQuant X, ni hacer backtests. Una tabla queda COMPLETA cuando todos sus datos tienen fuente y pasan las comprobaciones automáticas de `tabla.py` (fuentes, fechas, unidades, fórmulas y coherencia). Lo que no tiene respaldo en las fuentes sigue PENDIENTE DE VERIFICAR con su motivo, y el spread de menos de 30 días sigue PROVISIONAL.

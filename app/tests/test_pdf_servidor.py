@@ -88,7 +88,8 @@ class TestPdf(unittest.TestCase):
     def test_nombre_archivo(self):
         rs, _ = self.generar("EURUSD")
         self.assertRegex(pdf.nombre_archivo(rs), r"^EURUSD_Darwinex_\d{4}-\d{2}-\d{2}\.pdf$")
-        rs, _ = self.generar("NI225")  # aún sin muestras del spread medio
+        with en_hora(JUEVES):  # mercado abierto (con NI225 cerrado saldría el último spread: PROVISIONAL)
+            rs, _ = self.generar("NI225")  # aún sin muestras del spread medio
         self.assertRegex(pdf.nombre_archivo(rs), r"^NI225_Darwinex_\d{4}-\d{2}-\d{2}_INCOMPLETA\.pdf$")
 
     def test_texto_fuera_de_cp1252(self):
