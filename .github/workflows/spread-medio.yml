@@ -3,9 +3,9 @@ name: spread-medio
 # Spread medio automático de Darwinex (30 días, 24 horas, sin comisiones).
 # Cada 15 minutos lee el bid/ask de todos los símbolos, añade una muestra a los que cotizan y
 # publica medias.json en la rama «datos-spread». La app ISQX y la skill leen ese archivo.
+# La lanza un cron externo cada 15 minutos (workflow_dispatch): el «schedule» de GitHub
+# se retrasaba o se saltaba ejecuciones y se quitó en 2.5.1.
 on:
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
