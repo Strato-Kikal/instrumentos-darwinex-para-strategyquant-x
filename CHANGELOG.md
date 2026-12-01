@@ -1,5 +1,15 @@
 # Cambios
 
+## 2.6.1 (2026-12-01): avisos de datos desactualizados y CI estable
+
+- **Darwinex desactualizado**: si `updateDate` del JSON de Darwinex tiene más de 4 días, la consulta sale «desactualizado» (en rojo en la app) y un aviso pide comprobar swaps, comisión y contrato en MT5 antes de usarlos; si no trae fecha, también avisa. Antes salía «correcto» aunque los swaps fueran de hace días.
+- **Feed congelado**: la cotización congelada ya no sirve de precio para la comprobación de la comisión en % (BTCUSD/ETHUSD calculaban el importe con el precio congelado); la comprobación explica cómo calcularlo con el precio de entrada del backtest.
+- **Ayuda de costes caída**: la comisión queda pendiente y ahora además lo avisa, como el BCE.
+- **CI**: en macOS solo Python 3.9 y 3.13 y límite de 15 min por job; GitHub cancelaba jobs de macOS ARM sin asignarles runner («not acquired by Runner») y dejaba main en rojo sin fallar ninguna prueba.
+- Documentación: la media llega a 30 días el 2026-12-29, no el 2026-12-27 (la primera muestra válida es del lunes 2026-11-30; el muestreo empezó en fin de semana). La app ya calculaba bien la fecha.
+- `reference/verificacion-fuentes.md`: comprobación concreta por símbolo (EURUSD, NDX, XAUUSD, NI225, XTIUSD, XNGUSD, BTCUSD, ETHUSD) con el dato a mirar en SQX o MT5 y el resultado esperado.
+- Pruebas: app 79 → 81 (tres regresiones nuevas o ampliadas; el JSON guardado de Darwinex lleva ahora un `updateDate` reciente). Skill 105, sin cambios. App «Instrumentos SQX» 2.6.1; descarga en Releases (`instrumentos-sqx-2.6.1.zip`).
+
 ## 2.6.0 (2026-12-01): spread provisional, vigilancia del muestreo y excepciones
 
 - **Spread medio provisional**: una media de menos de 30 días o el último spread de cierre ya no dejan la tabla COMPLETA, sino **PROVISIONAL** (válida, en ámbar en el PDF y en la app, con la fecha en que la media llegará a 30 días; sufijo `_PROVISIONAL`). `validar --estricto` la cuenta como fallo.
