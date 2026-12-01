@@ -26,6 +26,7 @@ MARGEN_V = 12 * MM
 AZUL, LINEA, FILA_IMPAR = "#2C4D76", "#7A93B2", "#F4F6FA"
 ROJO, ROSA, GRIS = "#9C0006", "#FFE7E7", "#7F7F7F"
 VERDE, VERDE_FONDO, ENLACE = "#2E5A1F", "#EEF5E9", "#1F5FAD"
+AMBAR, AMBAR_FONDO = "#7A4A00", "#FFF4DC"
 X0 = 12 * MM            # margen lateral
 ANCHO_UTIL = ANCHO - 2 * X0
 LIMITE = ALTO - MARGEN_V - 8 * MM   # por debajo va la firma
@@ -240,19 +241,23 @@ def tabla_sqx(lz, resultados, cols):
 
 def caja_estado(lz, res, varios):
     completa = not res["pendientes"]
+    provisional = completa and res.get("provisionales")
     texto = res["estado_texto"]
     if varios:
         texto = f"{res['simbolo']}: {texto}"
     if not completa:
         texto += ". No uses esas casillas en SQX hasta completarlas."
+    elif provisional:
+        texto += ". Sirve para pruebas; vuelve a prepararla cuando la media llegue a 30 días."
+    tinta, fondo = (AMBAR, AMBAR_FONDO) if provisional else (VERDE, VERDE_FONDO) if completa \
+        else (ROJO, ROSA)
     x, w = X0 + ANCHO_UTIL * 0.1, ANCHO_UTIL * 0.8
     ls = envolver(texto, "negrita", 10, w - 4 * MM)
     h = len(ls) * 11.5 + 3 * MM
-    lz.rect(x, lz.y, w, h, relleno=VERDE_FONDO if completa else ROSA,
-            borde=VERDE if completa else ROJO, grosor=0.75)
+    lz.rect(x, lz.y, w, h, relleno=fondo, borde=tinta, grosor=0.75)
     for i, linea in enumerate(ls):
         lz.texto_alineado(x, w, lz.y + 1.5 * MM + 10 * 0.93 + i * 11.5, linea, "cen", "negrita",
-                          10, VERDE if completa else ROJO)
+                          10, tinta)
     lz.y += h + 1.5 * MM
 
 
@@ -278,7 +283,8 @@ def pagina_principal(lz, resultados):
                 "no datos del bróker; el rollover no cambia el periodo del spread.", tam=7.5, col=GRIS)
     for res in resultados:
         for linea in res["spread_lineas"]:
-            parrafo(lz, linea, tam=7.5, col=ROJO if "PENDIENTE" in linea else GRIS, sangria="• ")
+            parrafo(lz, linea, tam=7.5, col=ROJO if "PENDIENTE" in linea else
+                    AMBAR if "PROVISIONAL" in linea else GRIS, sangria="• ")
     lz.y += 5 * MM
     titulo_h2(lz, "2. Comisiones, swaps y rollover")
     tabla_sqx(lz, resultados, T2)
@@ -535,6 +541,7 @@ def nombre_archivo(resultados):
     claves = [tabla.clave_segura(r["simbolo"]) for r in resultados]
     base = "_".join(claves) if len(claves) <= 4 else f"{len(claves)}_simbolos"
     fecha = max(r["tabla"]["consulta"] for r in resultados)
-    sufijo = "_INCOMPLETA" if any(r["pendientes"] for r in resultados) else ""
+    sufijo = ("_INCOMPLETA" if any(r["pendientes"] for r in resultados) else
+              "_PROVISIONAL" if any(r.get("provisionales") for r in resultados) else "")
     broker = resultados[0]["perfil"]["broker"]
     return f"{base}_{broker}_{fecha}{sufijo}.pdf"

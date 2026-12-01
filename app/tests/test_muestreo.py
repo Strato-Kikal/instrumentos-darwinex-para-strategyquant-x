@@ -61,7 +61,8 @@ class TestMuestrear(unittest.TestCase):
     MARTES = utc(2026, 11, 24, 14)
 
     def test_pips_con_el_pip_de_la_tabla(self):
-        dia, ultimas = {}, {}
+        dia = {}
+        ultimas = {"EURUSD": ["1", "1"], "XAUUSD": ["1", "1"], "NDX": ["1", "1"]}
         precios = {"EURUSD": (Decimal("1.09707"), Decimal("1.09712")),
                    "XAUUSD": (Decimal("3642.81"), Decimal("3643.22")),
                    "NDX": (Decimal("26714.3"), Decimal("26715.2"))}
@@ -72,7 +73,7 @@ class TestMuestrear(unittest.TestCase):
         self.assertEqual((dia["NDX"]["suma"], dia["NDX"]["pip"]), ("0.9", "1"))
 
     def test_cotizacion_repetida_no_cuenta(self):
-        dia, ultimas = {}, {}
+        dia, ultimas = {}, {"EURUSD": ["1", "1"]}
         precios = {"EURUSD": (Decimal("1.1"), Decimal("1.10005"))}
         M.muestrear(DX, precios, ultimas, dia, self.MARTES)
         c = M.muestrear(DX, precios, ultimas, dia, self.MARTES + dt.timedelta(minutes=15))
@@ -82,6 +83,31 @@ class TestMuestrear(unittest.TestCase):
         self.assertEqual(dia["EURUSD"]["n"], 2)
         self.assertEqual(Decimal(dia["EURUSD"]["suma"]), Decimal("1.5"))
         self.assertEqual((dia["EURUSD"]["min"], dia["EURUSD"]["max"]), ("0.5", "1"))
+
+    def test_primera_cotizacion_no_cuenta(self):
+        dia, ultimas, vig = {}, {}, {}
+        precios = {"EURUSD": (Decimal("1.1"), Decimal("1.10005"))}
+        c = M.muestrear(DX, precios, ultimas, dia, self.MARTES, vig)
+        self.assertEqual((c["primera"], c["anadidas"], dia), (1, 0, {}))
+        self.assertEqual(ultimas["EURUSD"], ["1.1", "1.10005"])
+
+    def test_cotizacion_congelada(self):
+        dia, vig = {}, {}
+        ultimas = {"BTCUSD": ["58844.5", "58855.5"]}
+        precios = {"BTCUSD": (Decimal("58844.5"), Decimal("58855.5"))}
+        for i in range(M.RONDAS_CONGELADO):
+            precios["EURUSD"] = (Decimal("1.1") + Decimal(i) / 10000, Decimal("1.10005") + Decimal(i) / 10000)
+            M.muestrear(DX, precios, ultimas, dia, self.MARTES + dt.timedelta(minutes=15 * i), vig)
+        self.assertEqual(vig["BTCUSD"]["rondas"], M.RONDAS_CONGELADO)
+        m = M.calcular_medias({}, self.MARTES.date(), "2026-11-28", self.MARTES, {}, vig)
+        self.assertIn("BTCUSD", m["sin_cotizacion"])
+        self.assertNotIn("EURUSD", m["sin_cotizacion"])  # se mueve: no está congelado
+        self.assertIn("NDX", m["sin_cotizacion"])  # 2 h abierto sin ningún precio: también
+        precios["BTCUSD"] = (Decimal("58850"), Decimal("58861"))  # vuelve a moverse
+        M.muestrear(DX, precios, ultimas, dia, self.MARTES + dt.timedelta(hours=3), vig)
+        self.assertEqual((vig["BTCUSD"]["rondas"], dia["BTCUSD"]["n"]), (0, 1))
+        self.assertEqual(M.sin_cotizacion(vig), {k: v for k, v in M.sin_cotizacion(vig).items()
+                                                 if k != "BTCUSD"})
 
     def test_mercado_cerrado_e_incoherente(self):
         dia = {}
@@ -156,10 +182,18 @@ class TestRonda(unittest.TestCase):
             viejo.write_text("{}", encoding="utf-8")
             ahora = utc(2026, 11, 24, 14)
             c = M.ejecutar(carpeta, fuentes_simuladas(), ahora)
-            self.assertGreater(c["anadidas"], 0)
+            self.assertEqual(c["anadidas"], 0)  # primera ronda: solo cotizaciones de referencia
+            self.assertGreater(c["primera"], 0)
+            u = json.loads((carpeta / "ultimas.json").read_text(encoding="utf-8"))
+            u["EURUSD"] = ["1", "1"]  # cotización anterior distinta: la siguiente ronda cuenta
+            (carpeta / "ultimas.json").write_text(json.dumps(u), encoding="utf-8")
+            ahora += dt.timedelta(minutes=15)
+            c = M.ejecutar(carpeta, fuentes_simuladas(), ahora)
+            self.assertEqual(c["anadidas"], 1)
             self.assertFalse(viejo.exists())  # más de 40 días: se borra
             m = json.loads((carpeta / "medias.json").read_text(encoding="utf-8"))
-            self.assertEqual((m["inicio"], m["generado_utc"]), ("2026-11-24", "2026-11-24 14:00"))
+            self.assertEqual((m["inicio"], m["generado_utc"]), ("2026-11-24", "2026-11-24 14:15"))
+            self.assertTrue((carpeta / "vigilancia.json").exists())
             self.assertIn("EURUSD", m["simbolos"])
             # Segunda ronda con las mismas cotizaciones: no se cuentan dos veces
             c2 = M.ejecutar(carpeta, fuentes_simuladas(), ahora + dt.timedelta(minutes=15))

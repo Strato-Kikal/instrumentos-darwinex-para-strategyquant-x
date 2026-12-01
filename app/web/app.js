@@ -63,14 +63,17 @@ function casillas(destino, campos, detalle, textos) {
 function mostrar(r) {
   ultimo = r;
   const completa = r.estado === "COMPLETA";
+  const provisional = r.estado === "PROVISIONAL";
   const estado = $("estado");
-  estado.className = `tarjeta estado ${completa ? "completa" : "incompleta"}`;
+  estado.className = `tarjeta estado ${completa ? "completa" : provisional ? "provisional" : "incompleta"}`;
   const destino = r.ticker_darwinex !== r.simbolo ? ` → Darwinex ${r.ticker_darwinex}` : "";
   estado.replaceChildren(
     el("span", "titulo", `${r.simbolo}${destino} · ${r.estado_texto}`),
     el("span", "linea", `${r.clase} · consultado el ${r.consulta_utc} UTC`),
   );
-  if (!completa) {
+  if (provisional) {
+    estado.append(el("span", "linea", "Sirve para pruebas; vuelve a prepararla cuando el spread medio llegue a 30 días."));
+  } else if (!completa) {
     estado.append(el("span", "linea", "No uses esas casillas en StrategyQuant hasta completarlas."));
   }
   const p = r.perfil;

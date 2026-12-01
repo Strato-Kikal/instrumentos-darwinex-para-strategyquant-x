@@ -16,6 +16,10 @@ El PDF lleva dos tablas:
                                             y muestra el valor y la fuente listos para el JSON
                                             (mercado cerrado y media pendiente: último spread
                                             antes del cierre, provisional)
+  tabla.py muestreo                         estado del muestreo automático: última ronda,
+                                            símbolos sin cotización nueva y muestras por símbolo
+  tabla.py prueba <SIMBOLO|json> --precio P  operación de prueba para StrategyQuant X: costes
+                                            esperados (spread, comisión, swap y triple swap)
   tabla.py perfil                           muestra el perfil activo y sus ajustes personales
   tabla.py navegador                        muestra el navegador que imprimirá el PDF
   tabla.py rutas
@@ -25,7 +29,8 @@ Carpeta de datos: SQD_DATA_DIR (por defecto ~/strategyquant-darwinex-datos).
 Formato del JSON: reference/formato-json.md. Spread: reference/spread-slippage.md. Solo biblioteca estándar (Python 3.8+); el PDF
 lo imprime un navegador Chromium (Chrome, Edge, Chromium o Brave).
 
-Salida: 0 correcto · 1 tabla no válida (o incompleta con --estricto) · 2 error de uso o entorno.
+Salida: 0 correcto · 1 tabla no válida (o incompleta o provisional con --estricto) · 2 error de uso
+o entorno.
 """
 import argparse
 import datetime as dt
@@ -76,6 +81,12 @@ ETIQUETA_MUESTREO = ("Spread medio de 30 días — 24 horas — Darwinex — mue
                      "cada 15 min — sin comisiones")
 # Mínimo de muestras con mercado abierto (unas 12 horas) para dar la media por buena
 MIN_MUESTRAS = 48
+# Días que cubre la media definitiva. Con menos (el muestreo empezó el 2026-11-28 o el símbolo es
+# nuevo) la media es PROVISIONAL: válida, pero la tabla no se da por completa.
+DIAS_MEDIA_COMPLETA = 30
+# Si medias.json lleva más de esto sin actualizarse, el muestreo puede haberse detenido (la tarea
+# corre cada 15 min; con mercado cerrado también publica).
+MAX_RETRASO_MUESTREO = dt.timedelta(hours=2)
 # Mercado cerrado y media aún pendiente: Default Spread provisional = último spread de la última
 # sesión abierta (ask − bid de la última cotización antes del cierre), hasta que el mercado reabra.
 # El muestreo lo publica en medias.json («cierres»); la app también puede leerlo del feed.
@@ -142,12 +153,31 @@ def es_cierre(f):
     return isinstance(f, dict) and f.get("tipo") == "cierre"
 
 
+def media_provisional(f):
+    """True si es una media del muestreo que aún no cubre DIAS_MEDIA_COMPLETA días."""
+    if not (es_muestreo(f) and f.get("tipo") == "promedio"):
+        return False
+    n = dias_periodo(f)
+    return n is not None and n < DIAS_MEDIA_COMPLETA
+
+
+def fecha_media_completa(f):
+    """Fecha en que la media del muestreo cubrirá DIAS_MEDIA_COMPLETA días, o None."""
+    d, err = fecha_real(f.get("desde"))
+    return None if err else d + dt.timedelta(days=DIAS_MEDIA_COMPLETA - 1)
+
+
 def etiqueta_spread(f=None):
     """Etiqueta del spread medio según su fuente (por defecto, el muestreo automático)."""
     if es_cierre(f):
         return ETIQUETA_CIERRE
-    return ETIQUETA_SPREAD if isinstance(f, dict) and f.get("fuente") == "Forex Benchmark" \
-        else ETIQUETA_MUESTREO
+    if isinstance(f, dict) and f.get("fuente") == "Forex Benchmark":
+        return ETIQUETA_SPREAD
+    if media_provisional(f):
+        return (f"Spread medio PROVISIONAL de {dias_periodo(f)} días — 24 horas — Darwinex — "
+                f"muestreo automático ISQX cada 15 min — sin comisiones (la media de 30 días estará "
+                f"el {fecha_media_completa(f)})")
+    return ETIQUETA_MUESTREO
 
 
 def dias_periodo(f):
@@ -165,9 +195,9 @@ def periodo_spread(f):
     if es_muestreo(f):
         texto = (f"del {f.get('desde')} al {f.get('hasta')} · {f.get('muestras')} muestras cada "
                  f"{f.get('intervalo_min', INTERVALO_MUESTREO)} min con el mercado abierto")
-        n = dias_periodo(f)
-        if n is not None and n < 30:
-            texto += f" (el muestreo empezó hace {n} días: la media llegará a 30 días sola)"
+        if media_provisional(f):
+            texto += (f" (media provisional de {dias_periodo(f)} días: llegará a 30 días sola el "
+                      f"{fecha_media_completa(f)})")
         return texto
     if isinstance(f, dict) and texto_ok(f.get("datos_hasta")):
         return f"30 días hasta el {f['datos_hasta']}"
@@ -206,7 +236,7 @@ UNIDADES_SPREAD = {"pips", "puntos", "precio"}
 CLAVES_TABLA = ({"esquema", "simbolo", "consulta", "creada", "fuentes", "notas", "spread_instantaneo"}
                 | set(CAMPOS))
 CLAVES_EXTRA_FUENTE = {"nota", "texto_v1", "desde", "hasta", "muestras", "intervalo_min",
-                       "cierre_utc", "reabre_utc"}
+                       "cierre_utc", "reabre_utc", "generado_utc"}
 
 RE_NUM = re.compile(r"^-?\d+(\.\d+)?$")
 RE_FECHA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -433,12 +463,17 @@ def cargar_perfil(arg=None):
 class Resultado:
     def __init__(self):
         self.errores, self.avisos, self.pendientes = [], [], []
+        # Valores válidos pero provisionales (Default Spread: media de menos de 30 días o último
+        # spread con el mercado cerrado): la tabla no se da por completa.
+        self.provisionales = []
 
     @property
     def estado(self):
         if self.errores:
             return "NO VÁLIDA"
-        return "INCOMPLETA" if self.pendientes else "COMPLETA"
+        if self.pendientes:
+            return "INCOMPLETA"
+        return "PROVISIONAL" if self.provisionales else "COMPLETA"
 
 
 def validar_entrada(i, e, campo, consulta, r):
@@ -632,6 +667,7 @@ def validar_cierre(pre, f, consulta, r):
         if momento and momento < cierre:
             r.errores.append(f"{pre}: consultado antes del cierre ({f['cierre_utc']} UTC)")
             return
+    r.provisionales.append("spread")
     r.avisos.append(f"Default Spread provisional: último spread antes del cierre del "
                     f"{f['cierre_utc']} UTC (mercado cerrado y spread medio aún pendiente); se "
                     "sustituye por el spread medio en cuanto haya muestras")
@@ -671,14 +707,26 @@ def validar_muestreo(pre, f, consulta, r):
         r.errores.append(f"{pre}: «desde» ({desde}) es posterior a «hasta» ({hasta})")
     elif (hasta - desde).days + 1 > 30:
         r.errores.append(f"{pre}: el periodo {desde} → {hasta} pasa de 30 días")
-    elif (hasta - desde).days + 1 < 30:
-        r.avisos.append(f"el spread medio cubre {(hasta - desde).days + 1} días ({desde} → {hasta}): "
-                        "el muestreo automático lo completará hasta 30 días")
+    elif (hasta - desde).days + 1 < DIAS_MEDIA_COMPLETA:
+        r.provisionales.append("spread")
+        r.avisos.append(f"Default Spread PROVISIONAL: la media cubre {(hasta - desde).days + 1} días "
+                        f"({desde} → {hasta}); la de 30 días estará el "
+                        f"{desde + dt.timedelta(days=DIAS_MEDIA_COMPLETA - 1)}. Vuelve a preparar la "
+                        "tabla entonces")
     if fecha and hasta > fecha:
         r.errores.append(f"{pre}.hasta: {hasta} es posterior a la consulta ({fecha})")
     elif fecha and (fecha - hasta).days > 4:
         r.avisos.append(f"el spread medio termina el {hasta}, {(fecha - hasta).days} días antes de la "
                         "consulta: puede que el muestreo automático se haya detenido")
+    if "generado_utc" in f:
+        gen = leer_utc(f.get("generado_utc"))
+        momento = leer_utc(f"{fecha} {f.get('hora_utc')}") if fecha else None
+        if gen is None:
+            r.errores.append(f"{pre}.generado_utc: «{f.get('generado_utc')}»; formato AAAA-MM-DD HH:MM")
+        elif momento and momento - gen > MAX_RETRASO_MUESTREO:
+            r.avisos.append(f"medias.json no se actualiza desde el {f['generado_utc']} UTC (consulta "
+                            f"{fecha} {f.get('hora_utc')} UTC): el muestreo automático puede estar "
+                            "detenido; la media sigue siendo válida, pero no incluye las últimas horas")
 
 
 def redondear_spread(n):
@@ -732,10 +780,34 @@ def spread_desde_medias(simbolo, medias, pip, ahora):
     return valor, f
 
 
+def congelado(simbolo, medias):
+    """Entrada de «sin_cotizacion» de medias.json ({desde, rondas}) si el feed lleva horas sin
+    dar una cotización nueva de ese símbolo con el mercado abierto; si no, None."""
+    if not isinstance(medias, dict) or not isinstance(medias.get("sin_cotizacion"), dict):
+        return None
+    e = medias["sin_cotizacion"].get(str(simbolo or "").upper())
+    return e if isinstance(e, dict) else None
+
+
+def texto_congelado(simbolo, e, intervalo=INTERVALO_MUESTREO):
+    horas = int(e.get("rondas", 0)) * int(intervalo) / 60
+    return (f"el feed de precios de Darwinex no da una cotización nueva de {simbolo} desde el "
+            f"{e.get('desde')} UTC ({horas:g} h con el mercado abierto según su horario): sin "
+            "cotizaciones nuevas no hay muestras. Puede ser un festivo, una suspensión del "
+            "instrumento o un fallo del feed")
+
+
 def _spread_medio(simbolo, medias, pip, ahora):
     s = str(simbolo or "").upper()
     info = (medias.get("simbolos") or {}).get(s) if isinstance(medias, dict) else None
     inicio = medias.get("inicio") if isinstance(medias, dict) else None
+    hielo = congelado(s, medias)
+    if hielo and (not isinstance(info, dict) or int(info.get("muestras") or 0) < MIN_MUESTRAS):
+        n = int(info.get("muestras") or 0) if isinstance(info, dict) else 0
+        return PEND, {"tipo": "pendiente", "motivo": (
+            f"{texto_congelado(s, hielo, medias.get('intervalo_min', INTERVALO_MUESTREO))}. Lleva "
+            f"{n} de las {MIN_MUESTRAS} muestras necesarias; no se sustituye por el spread "
+            "instantáneo. Si persiste, mide el spread medio en MT5 conectado a Darwinex")}
     if not isinstance(info, dict):
         return PEND, {"tipo": "pendiente", "motivo": (
             f"el muestreo automático todavía no tiene datos de {s}"
@@ -751,15 +823,44 @@ def _spread_medio(simbolo, medias, pip, ahora):
         return PEND, {"tipo": "pendiente", "motivo": (
             f"el muestreo mide {s} en pips de {pip_m} y la tabla usa Pip/Tick Size {pip}")}
     lectura = str(info.get("spread"))
-    return redondear_spread(lectura), {
-        "tipo": "promedio", **CRITERIO_MUESTREO, "url": URL_DATOS_SPREAD,
-        "fecha": ahora.date().isoformat(), "hora_utc": ahora.strftime("%H:%M"),
-        "lectura": lectura, "pip_fuente": format(pip_m.normalize(), "f"), "muestras": str(n),
-        "desde": info.get("desde"), "hasta": info.get("hasta"),
-        "intervalo_min": str(medias.get("intervalo_min", INTERVALO_MUESTREO)),
-        "nota": (f"media de ask − bid de Darwinex cada {medias.get('intervalo_min', INTERVALO_MUESTREO)}"
-                 f" min con el mercado abierto (mín. {info.get('min')}, máx. {info.get('max')} pips); "
-                 f"medias.json generado el {medias.get('generado_utc')} UTC")}
+    nota = (f"media de ask − bid de Darwinex cada {medias.get('intervalo_min', INTERVALO_MUESTREO)}"
+            f" min con el mercado abierto (mín. {info.get('min')}, máx. {info.get('max')} pips)")
+    if hielo:
+        nota += f"; aviso: {texto_congelado(s, hielo, medias.get('intervalo_min', INTERVALO_MUESTREO))}"
+    f = {"tipo": "promedio", **CRITERIO_MUESTREO, "url": URL_DATOS_SPREAD,
+         "fecha": ahora.date().isoformat(), "hora_utc": ahora.strftime("%H:%M"),
+         "lectura": lectura, "pip_fuente": format(pip_m.normalize(), "f"), "muestras": str(n),
+         "desde": info.get("desde"), "hasta": info.get("hasta"),
+         "intervalo_min": str(medias.get("intervalo_min", INTERVALO_MUESTREO)), "nota": nota}
+    if leer_utc(medias.get("generado_utc")):
+        f["generado_utc"] = medias["generado_utc"]
+    return redondear_spread(lectura), f
+
+
+def estado_muestreo(medias, ahora):
+    """Diagnóstico del muestreo automático: {"generado_utc", "retraso_min", "detenido",
+    "sin_cotizacion", "avisos"}. «detenido» = medias.json lleva más de MAX_RETRASO_MUESTREO sin
+    actualizarse."""
+    gen = leer_utc(medias.get("generado_utc")) if isinstance(medias, dict) else None
+    avisos = []
+    retraso = int((ahora - gen).total_seconds() // 60) if gen else None
+    detenido = gen is None or ahora - gen > MAX_RETRASO_MUESTREO
+    if gen is None:
+        avisos.append("medias.json no indica cuándo se generó: no se puede saber si el muestreo "
+                      "sigue en marcha")
+    elif detenido:
+        avisos.append(f"el muestreo automático no publica desde el {medias['generado_utc']} UTC "
+                      f"(hace {retraso // 60} h {retraso % 60} min; debería hacerlo cada "
+                      f"{medias.get('intervalo_min', INTERVALO_MUESTREO)} min): puede estar detenido "
+                      "(cron externo, token caducado o GitHub Actions)")
+    hielo = medias.get("sin_cotizacion") if isinstance(medias, dict) else None
+    hielo = hielo if isinstance(hielo, dict) else {}
+    for s, e in sorted(hielo.items()):
+        if isinstance(e, dict):
+            avisos.append(texto_congelado(s, e, medias.get("intervalo_min", INTERVALO_MUESTREO)))
+    return {"generado_utc": medias.get("generado_utc") if isinstance(medias, dict) else None,
+            "retraso_min": retraso, "detenido": detenido, "sin_cotizacion": sorted(hielo),
+            "avisos": avisos}
 
 
 def descargar_medias(url=URL_DATOS_SPREAD, timeout=20):
@@ -1031,6 +1132,8 @@ def informe(etiqueta, r):
         print(f"  PENDIENTE DE VERIFICAR: {', '.join(r.pendientes)}")
     texto = {"NO VÁLIDA": "NO VÁLIDA",
              "INCOMPLETA": f"válida · TABLA INCOMPLETA ({len(r.pendientes)} datos PENDIENTE DE VERIFICAR)",
+             "PROVISIONAL": ("válida · TABLA PROVISIONAL (valores provisionales: "
+                             f"{', '.join(r.provisionales)}; ver avisos)"),
              "COMPLETA": "válida · TABLA COMPLETA (datos y fuentes comprobados)"}[r.estado]
     print(f"  RESULTADO: {texto}")
 
@@ -1048,6 +1151,8 @@ h1 { font-family: Arial, Helvetica, sans-serif; font-weight: bold; color: #2C4D7
      font-size: 20pt; text-align: center; margin: 0 0 8mm 0; }
 .incompleta { text-align: center; color: #9C0006; font-weight: bold; font-size: 10pt;
               margin: -5mm 8% 6mm 8%; padding: 1.5mm; border: 1px solid #9C0006; background: #FFE7E7; }
+.provisional { text-align: center; color: #7A4A00; font-weight: bold; font-size: 10pt;
+               margin: -5mm 8% 6mm 8%; padding: 1.5mm; border: 1px solid #B07A10; background: #FFF4DC; }
 h2 { font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; font-weight: bold;
      color: #2C4D76; font-size: 12pt; margin: 0 0 2mm 3.1%; }
 .bloque { margin-bottom: 8mm; }
@@ -1091,12 +1196,17 @@ def nota_spread_html(datos):
             + "</div>")
 
 
-def html_doc(datos, incompletas=()):
+def html_doc(datos, incompletas=(), provisionales=()):
     aviso = ""
     if incompletas:
         aviso = ('<p class="incompleta">TABLA INCOMPLETA · Hay datos «PENDIENTE DE VERIFICAR» en: '
                  f"{html.escape(', '.join(incompletas))}. No uses esas filas en StrategyQuant hasta "
                  "completarlas.</p>")
+    if provisionales:
+        aviso += ('<p class="provisional">SPREAD PROVISIONAL · Default Spread de '
+                  f"{html.escape(', '.join(provisionales))} todavía no es la media de 30 días (ver la "
+                  "nota bajo la tabla 1). Sirve para pruebas; vuelve a preparar la tabla cuando "
+                  "la media esté completa.</p>")
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><title>{TITULO}</title><style>{CSS}</style></head><body>
 <div class="credito">{CREDITO}</div>
 <h1>{TITULO}</h1>{aviso}
@@ -1229,7 +1339,7 @@ def fila_pdf(d, perfil):
 
 def generar_todas(perfil, navegador):
     tablas = tablas_dir()
-    filas, incompletas, excluidas = [], [], []
+    filas, incompletas, provisionales, excluidas = [], [], [], []
     for p in sorted(tablas.glob("*.json")):
         clave, d, r = cargar_tabla(str(p), perfil)
         if r.estado == "NO VÁLIDA":
@@ -1238,6 +1348,8 @@ def generar_todas(perfil, navegador):
         filas.append((d.get("creada", d["consulta"]), clave, fila_pdf(d, perfil)))
         if r.pendientes:
             incompletas.append(d["simbolo"])
+        elif r.provisionales:
+            provisionales.append(d["simbolo"])
     for x in excluidas:
         print(f"  ! acumulado: se excluye {x}")
     if not filas:
@@ -1250,8 +1362,8 @@ def generar_todas(perfil, navegador):
         copia = dentro(tablas, tablas / f"Tablas_{perfil.broker}_todas_anterior_{marca}.pdf")
         shutil.copyfile(destino, copia)
         print(f"  ! acumulado: {len(excluidas)} tablas excluidas; copia del anterior en {copia}")
-    imprimir_pdf(html_doc([f for *_, f in sorted(filas, key=lambda x: x[:2])], incompletas),
-                 destino, navegador)
+    imprimir_pdf(html_doc([f for *_, f in sorted(filas, key=lambda x: x[:2])], incompletas,
+                          provisionales), destino, navegador)
     estado = f", {len(incompletas)} INCOMPLETAS" if incompletas else ""
     print(f"Acumulado ({len(filas)} símbolos{estado}): {destino}")
 
@@ -1277,7 +1389,7 @@ def cmd_validar(a):
     for s in a.simbolos:
         clave, _, r = cargar_tabla(s, perfil)
         informe(clave or s, r)
-        if r.estado == "NO VÁLIDA" or (a.estricto and r.estado == "INCOMPLETA"):
+        if r.estado == "NO VÁLIDA" or (a.estricto and r.estado in ("INCOMPLETA", "PROVISIONAL")):
             codigo = 1
     return codigo
 
@@ -1286,7 +1398,7 @@ def cmd_generar(a):
     """Un PDF con todos los símbolos pedidos, una fila por símbolo y en el orden pedido."""
     perfil = cargar_perfil(a.perfil)
     navegador = encontrar_navegador(a.navegador)
-    filas, claves, fechas, incompletas, ok = [], [], [], [], True
+    filas, claves, fechas, incompletas, provisionales, ok = [], [], [], [], [], True
     for s in a.simbolos:
         clave, d, r = cargar_tabla(s, perfil)
         informe(clave or s, r)
@@ -1298,17 +1410,21 @@ def cmd_generar(a):
         fechas.append(d["consulta"])
         if r.pendientes:
             incompletas.append(d["simbolo"])
+        elif r.provisionales:
+            provisionales.append(d["simbolo"])
     if not ok:
         print("No se genera el PDF: corrige las tablas NO VÁLIDAS.")
         return 1
     tablas = tablas_dir()
     base = "_".join(claves) if len(claves) <= 4 else f"{len(claves)}_simbolos"
-    sufijo = "_INCOMPLETA" if incompletas else ""
+    sufijo = "_INCOMPLETA" if incompletas else "_PROVISIONAL" if provisionales else ""
     destino = dentro(tablas, tablas / f"{base}_{perfil.broker}_{max(fechas)}{sufijo}.pdf")
-    imprimir_pdf(html_doc(filas, incompletas), destino, navegador)
+    imprimir_pdf(html_doc(filas, incompletas, provisionales), destino, navegador)
     print(f"PDF: {destino}")
     if incompletas:
         print(f"  ATENCIÓN: TABLA INCOMPLETA ({', '.join(incompletas)}): hay datos PENDIENTE DE VERIFICAR")
+    if provisionales:
+        print(f"  ATENCIÓN: SPREAD PROVISIONAL ({', '.join(provisionales)}): aún no es la media de 30 días")
     generar_todas(perfil, navegador)
     return 0
 
@@ -1403,8 +1519,12 @@ def cmd_spread(a):
     info = medias["simbolos"].get(s)
     cierre = (medias.get("cierres") or {}).get(s)
     pip = a.pip or (info or {}).get("pip") or (cierre if isinstance(cierre, dict) else {}).get("pip")
-    valor, fuente = spread_desde_medias(s, medias, pip, dt.datetime.now(dt.timezone.utc))
+    ahora = dt.datetime.now(dt.timezone.utc)
+    valor, fuente = spread_desde_medias(s, medias, pip, ahora)
     print(json.dumps({"spread": valor, "fuentes": {"spread": fuente}}, ensure_ascii=False, indent=2))
+    est = estado_muestreo(medias, ahora)
+    if est["detenido"]:
+        print(f"AVISO: {est['avisos'][0]}", file=sys.stderr)
     if es_pendiente(valor):
         print(f"PENDIENTE: {fuente['motivo']}", file=sys.stderr)
         return 1
@@ -1413,6 +1533,115 @@ def cmd_spread(a):
     if es_cierre(fuente):
         print("AVISO: valor provisional; con el mercado abierto y muestras suficientes, vuelve a "
               "pedirlo y saldrá el spread medio", file=sys.stderr)
+    elif media_provisional(fuente):
+        print(f"AVISO: media PROVISIONAL de {dias_periodo(fuente)} días; la de 30 días estará el "
+              f"{fecha_media_completa(fuente)}", file=sys.stderr)
+    return 0
+
+
+def cmd_muestreo(a):
+    """Estado del muestreo automático (para comprobar que sigue funcionando)."""
+    medias = descargar_medias(a.url or URL_DATOS_SPREAD)
+    ahora = dt.datetime.now(dt.timezone.utc)
+    est = estado_muestreo(medias, ahora)
+    retraso = est["retraso_min"]
+    print(f"Última ronda publicada: {est['generado_utc']} UTC"
+          + (f" (hace {retraso} min)" if retraso is not None else ""))
+    print(f"Estado: {'DETENIDO O RETRASADO' if est['detenido'] else 'en marcha'}")
+    sim = medias.get("simbolos") or {}
+    listos = sorted(k for k, v in sim.items() if int(v.get("muestras") or 0) >= MIN_MUESTRAS)
+    faltan = sorted(k for k, v in sim.items() if int(v.get("muestras") or 0) < MIN_MUESTRAS)
+    print(f"Símbolos con media ({MIN_MUESTRAS}+ muestras): {len(listos)} · por debajo: {len(faltan)}"
+          + (f" ({', '.join(faltan)})" if faltan else ""))
+    if a.simbolos:
+        for s_ in a.simbolos:
+            v = sim.get(s_.upper())
+            print(f"  {s_.upper()}: " + (f"{v['muestras']} muestras · {v['desde']} → {v['hasta']} · "
+                                          f"media {v['spread']} pips de {v['pip']}" if v else "sin datos"))
+    for x in est["avisos"]:
+        print(f"  ! {x}")
+    return 1 if est["detenido"] else 0
+
+
+def num_tabla(v):
+    """Decimal de un valor de la tabla (admite « aprox.»), o None si está pendiente o no es número."""
+    if isinstance(v, Decimal):
+        return v
+    if isinstance(v, (int, float)):
+        v = str(v)
+    if es_pendiente(v):
+        return None
+    n, _, err = parse_num(v, "±", True)
+    return None if err else n
+
+
+def dinero(n):
+    return format(n.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), "f")
+
+
+def operacion_prueba(d, precio=None, lotes=Decimal(1)):
+    """Costes que StrategyQuant X debería cargar a una operación de prueba con la tabla d, para
+    contrastarlos a mano en un backtest. Devuelve {"lineas": [...], "faltan": [...]}: cada línea
+    dice qué importe esperar (USD); «faltan» lista lo que no se puede calcular.
+    precio: precio de entrada (hace falta con la comisión en porcentaje)."""
+    lineas, faltan = [], []
+    pv, pip = num_tabla(d.get("point_value")), num_tabla(d.get("pip_tick"))
+    sp = num_tabla(d.get("spread"))
+    ap = lambda *ks: " (aprox., cambio del BCE)" if any(  # noqa: E731
+        str(d.get(k, "")).endswith(" aprox.") for k in ks) else ""
+    lt = f"{lotes} lote" + ("" if lotes == 1 else "s")
+    if sp is not None and pip and pv:
+        lineas.append(f"Spread: {d['spread']} pips × {d['pip_tick']} × Point Value "
+                      f"{num_tabla(d['point_value']):f} = {dinero(sp * pip * pv * lotes)} USD por "
+                      f"operación con {lt}{ap('point_value')}")
+    else:
+        faltan.append("spread")
+    c = num_tabla(d.get("comision"))
+    if c is None:
+        faltan.append("comisión")
+    elif d.get("modelo_comision") == "Comisión en porcentaje":
+        pr = num_tabla(precio) if precio is not None else None
+        if pr is None or pv is None:
+            faltan.append("comisión (hace falta el precio de entrada)")
+        else:
+            nominal = pr * pv * lotes
+            lineas.append(f"Comisión: {d['comision']} % de {dinero(nominal)} USD ({lt} a {pr.normalize():f}) = "
+                          f"{dinero(nominal * c / 100)} USD ida y vuelta; si sale "
+                          f"{dinero(nominal * c / 50)}, SQX la cobra por lado{ap('point_value')}")
+    else:
+        lineas.append(f"Comisión: {dinero(c * lotes)} USD ida y vuelta con {lt}; si sale "
+                      f"{dinero(c * lotes * 2)}, SQX la cobra por lado{ap('comision')}")
+    largo, corto = num_tabla(d.get("swap_largo")), num_tabla(d.get("swap_corto"))
+    dia = d.get("triple_swap")
+    if largo is None or corto is None:
+        faltan.append("swap")
+    else:
+        texto = (f"Swap por rollover con {lt}: compra {dinero(largo * lotes)} USD, venta "
+                 f"{dinero(corto * lotes)} USD")
+        if dia in DIAS:
+            texto += (f"; el del {dia}, triple: {dinero(3 * largo * lotes)} y "
+                      f"{dinero(3 * corto * lotes)}")
+        else:
+            faltan.append("triple swap")
+        lineas.append(texto + ap("swap_largo", "swap_corto"))
+    return {"lineas": lineas, "faltan": faltan}
+
+
+def cmd_prueba(a):
+    """Operación de prueba para comprobar la tabla dentro de StrategyQuant X."""
+    perfil = cargar_perfil(a.perfil)
+    clave, d, r = cargar_tabla(a.simbolo, perfil)
+    informe(clave or a.simbolo, r)
+    if r.estado == "NO VÁLIDA":
+        return 1
+    op = operacion_prueba(d, a.precio, Decimal(a.lotes))
+    print(f"Operación de prueba en StrategyQuant X ({a.lotes} lote(s), backtest de {d['simbolo']}):")
+    for l in op["lineas"]:
+        print(f"  • {l}")
+    if op["faltan"]:
+        print(f"  Sin calcular: {', '.join(op['faltan'])}")
+    print("  Resultado: anótalo como «comprobado en SQX» solo si lo ves en la lista de operaciones "
+          "del backtest; si no cuadra, no cambies la tabla a ojo: avisa con la captura")
     return 0
 
 
@@ -1464,6 +1693,12 @@ def main(argv=None):
     x = s.add_parser("spread"); x.add_argument("simbolo")
     x.add_argument("--pip", help="Pip/Tick Size de la tabla, si no coincide con el del muestreo")
     x.add_argument("--url", help=argparse.SUPPRESS); x.set_defaults(f=cmd_spread)
+    x = s.add_parser("muestreo"); x.add_argument("simbolos", nargs="*")
+    x.add_argument("--url", help=argparse.SUPPRESS); x.set_defaults(f=cmd_muestreo)
+    x = s.add_parser("prueba", parents=[comun]); x.add_argument("simbolo")
+    x.add_argument("--precio", help="precio de entrada (necesario con comisión en porcentaje)")
+    x.add_argument("--lotes", default="1", help="lotes de la operación (por defecto 1)")
+    x.set_defaults(f=cmd_prueba)
     x = s.add_parser("perfil", parents=[comun]); x.set_defaults(f=cmd_perfil)
     x = s.add_parser("navegador", parents=[nav]); x.set_defaults(f=cmd_navegador)
     x = s.add_parser("rutas", parents=[comun]); x.set_defaults(f=cmd_rutas)

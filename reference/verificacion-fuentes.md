@@ -45,6 +45,23 @@ La skill pone en SQ la comisión por orden × 2. Hay una base suficiente: Darwin
 
 **Comprobación pendiente en StrategyQuant build 143:** con una operación de 1 lote, el coste del spread debe ser Default Spread × valor del pip, y la comisión debe cobrarse una sola vez, aparte del spread.
 
+## Revisión del 2026-12-01
+
+| Punto | Estado | Evidencia |
+|---|---|---|
+| Comisión de forex y materias primas ≈ 0.005 % del nominal ida y vuelta, en la divisa base | Verificado | help.darwinex.com/execution-costs: «gross commission would be around 0.005% of the trade's nominal value in the base currency … EURUSD … total round-trip cost would be 5€ (commissions are displayed per order …)» |
+| XTIUSD y XNGUSD sin triple swap; el miércoles la tabla muestra 1/3 | Verificado | help.darwinex.com/swaps-xtiusd-xngusd (cita en tabla-reglas.md) |
+| Swap «Money» de SQX = lote × tasa × días; spread en pips | Verificado | strategyquant.com/doc/data-settings/ (act. 2025-09-09): «Money: Swap = Lot Size × Swap Rate × Days»; «Spread: Define the Bid–Ask difference in pips» |
+| Unidad de la comisión «Percentage based» de SQX (¿0.005 = 0.005 %?) y si es ida y vuelta | **Pendiente** | La documentación no lo dice. Se comprueba con la operación de prueba (abajo) |
+| Cómo indicar en SQX «sin triple swap» (XTIUSD, XNGUSD) | **Pendiente** | La documentación no lo dice |
+| NI225: tickValue 0.01 incoherente con contrato 100 y tickSize 1 | Resuelto con evidencia | Cotización del feed en enteros; swap coherente con el contrato 100 (tabla-reglas.md). Falta confirmarlo en MT5 → Especificación |
+| Swaps y triple de cripto | **Pendiente** | No hay documentación de Darwinex sobre su unidad; falta MT5 → Especificación |
+| Feed de precios de cripto | Fallo de la fuente | BTCUSD/ETHUSD repiten la misma cotización desde al menos el 2026-11-26 con el mercado abierto |
+
+## Prueba en StrategyQuant X (la hace el usuario; nada se da por validado sin ella)
+
+`tabla.py prueba <SÍMBOLO> [--precio P]` (o la app, en «Comprobaciones pendientes en SQX») calcula lo que SQX debe cargar a una operación de 1 lote: coste del spread (Default Spread × Pip/Tick Size × Point Value), comisión (importe fijo o % del valor = precio × Point Value), swap de un rollover normal y swap del día del triple (× 3). En SQX: backtest con una sola operación, abrir la lista de operaciones y comparar. Si la comisión sale el doble, SQX la cobra por lado (cambia `FACTOR_IDA_VUELTA`); si la de porcentaje sale 100 veces mayor o menor, SQX usa otra unidad. Para XTIUSD/XNGUSD, probar qué valor de Triple swap hace que una operación que cruce el miércoles cargue 1 swap.
+
 ## Otros puntos pendientes
 
 - La captura de la ventana de clonado de build 143 (nombre exacto de la zona EST+07 en el desplegable): ver guias/descarga-y-clonacion.md.

@@ -1,0 +1,26 @@
+name: vigilancia-muestreo
+
+# Comprueba que el muestreo del spread medio sigue publicando medias.json. Si lleva más de 2 horas
+# sin actualizarse, la ejecución falla y GitHub avisa por correo. El «schedule» de GitHub puede
+# retrasarse; para vigilar basta con que corra unas cuantas veces al día.
+on:
+  schedule:
+    - cron: "41 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Comprobar medias.json
+        env:
+          PYTHONUTF8: "1"
+        run: python app/vigilar_muestreo.py

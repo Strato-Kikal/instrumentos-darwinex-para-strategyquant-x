@@ -25,13 +25,15 @@ VALORES_MEDIAS = {"EURUSD": ("0.4234", "0.0001"), "USDJPY": ("0.98", "0.01"),
 
 
 def medias(dias=30, muestras=1900, quitar=(), valores=None):
-    hoy = F.ahora_utc().date()
+    ahora = F.ahora_utc()
+    hoy = ahora.date()
+    generado = (ahora - dt.timedelta(minutes=5)).strftime("%Y-%m-%d %H:%M")  # ronda reciente
     desde = (hoy - dt.timedelta(days=dias - 1)).isoformat()
     simbolos = {s: {"spread": v, "pip": pip, "muestras": muestras, "desde": desde,
                     "hasta": hoy.isoformat(), "min": v, "max": v}
                 for s, (v, pip) in dict(VALORES_MEDIAS, **(valores or {})).items() if s not in quitar}
     return {"fuente": tabla.FUENTE_MUESTREO, "broker": "Darwinex", "periodo_dias": 30,
-            "intervalo_min": 15, "inicio": desde, "generado_utc": f"{hoy} 10:00",
+            "intervalo_min": 15, "inicio": desde, "generado_utc": generado,
             "simbolos": simbolos}
 
 

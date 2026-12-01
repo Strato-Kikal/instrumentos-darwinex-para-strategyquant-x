@@ -658,7 +658,8 @@ class TestSpreadMercadoCerrado(unittest.TestCase):
         f = d["fuentes"]["spread"]
         self.assertEqual((d["spread"], f["tipo"], f["lectura"]), ("0.80", "cierre", "0.8"))
         r = tabla.validar(d, PERFIL)
-        self.assertEqual((r.estado, r.errores), ("COMPLETA", []))
+        # Válida, pero no completa: un solo spread nunca es la media de 30 días
+        self.assertEqual((r.estado, r.errores, r.provisionales), ("PROVISIONAL", [], ["spread"]))
         self.assertTrue(any("provisional" in a for a in r.avisos))
         self.assertEqual(tabla.etiqueta_spread(f), tabla.ETIQUETA_CIERRE)
         self.assertIn("última cotización antes del cierre", tabla.lineas_spread(d)[0])
@@ -857,6 +858,111 @@ class TestCli(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertEqual(list((self.tmp / "tablas").glob("*.pdf")), [])
 
+
+class TestSpreadProvisionalYVigilancia(unittest.TestCase):
+    """Media de menos de 30 días (PROVISIONAL), muestreo detenido y feed congelado."""
+
+    def test_media_de_menos_de_30_dias_es_provisional(self):
+        hoy = dt.date.today()
+        d = con_muestreo(desde=(hoy - dt.timedelta(days=3)).isoformat())
+        r = tabla.validar(d, PERFIL)
+        self.assertEqual((r.estado, r.errores, r.provisionales), ("PROVISIONAL", [], ["spread"]))
+        f = d["fuentes"]["spread"]
+        self.assertTrue(tabla.media_provisional(f))
+        self.assertIn("PROVISIONAL de 4 días", tabla.etiqueta_spread(f))
+        completa = (hoy - dt.timedelta(days=3) + dt.timedelta(days=29)).isoformat()
+        self.assertIn(completa, tabla.lineas_spread(d)[0])
+        self.assertIn("SPREAD PROVISIONAL", tabla.html_doc([tabla.fila_pdf(d, PERFIL)], [], ["EURUSD"]))
+
+    def test_media_de_30_dias_es_completa(self):
+        r = tabla.validar(con_muestreo(), PERFIL)
+        self.assertEqual((r.estado, r.provisionales), ("COMPLETA", []))
+        self.assertEqual(tabla.etiqueta_spread(con_muestreo()["fuentes"]["spread"]),
+                         tabla.ETIQUETA_MUESTREO)
+
+    def test_medias_sin_actualizar_avisa(self):
+        d = con_muestreo()
+        f = d["fuentes"]["spread"]
+        momento = tabla.leer_utc(f"{f['fecha']} {f['hora_utc']}")
+        f["generado_utc"] = (momento - dt.timedelta(hours=5)).strftime("%Y-%m-%d %H:%M")
+        r = tabla.validar(d, PERFIL)
+        self.assertEqual(r.errores, [])
+        self.assertTrue(any("puede estar detenido" in a for a in r.avisos), r.avisos)
+        f["generado_utc"] = (momento - dt.timedelta(minutes=20)).strftime("%Y-%m-%d %H:%M")
+        self.assertFalse(any("detenido" in a for a in tabla.validar(d, PERFIL).avisos))
+        f["generado_utc"] = "ayer"
+        self.assertTrue(any("generado_utc" in e for e in tabla.validar(d, PERFIL).errores))
+
+    def test_estado_muestreo(self):
+        ahora = dt.datetime(2026, 12, 1, 15, tzinfo=dt.timezone.utc)
+        m = medias()
+        m["generado_utc"] = "2026-12-01 14:52"
+        m["sin_cotizacion"] = {"BTCUSD": {"desde": "2026-11-30 12:23", "rondas": 20}}
+        e = tabla.estado_muestreo(m, ahora)
+        self.assertEqual((e["detenido"], e["retraso_min"], e["sin_cotizacion"]), (False, 8, ["BTCUSD"]))
+        self.assertIn("BTCUSD", e["avisos"][0])
+        m["generado_utc"] = "2026-12-01 11:00"
+        e = tabla.estado_muestreo(m, ahora)
+        self.assertTrue(e["detenido"])
+        self.assertIn("puede estar detenido", e["avisos"][0])
+
+    def test_feed_congelado_lo_explica_y_no_sustituye(self):
+        ahora = dt.datetime.now(dt.timezone.utc)
+        m = medias(muestras=1)
+        m["sin_cotizacion"] = {"EURUSD": {"desde": "2026-11-30 12:23", "rondas": 12}}
+        v, f = tabla.spread_desde_medias("EURUSD", m, "0.0001", ahora)
+        self.assertEqual((v, f["tipo"]), (tabla.PEND, "pendiente"))
+        self.assertIn("no da una cotización nueva de EURUSD", f["motivo"])
+        self.assertIn("no se sustituye por el spread instantáneo", f["motivo"])
+        self.assertIn("3 h", f["motivo"])
+        # Con la media ya hecha, se usa, con el aviso en la nota
+        m = medias()
+        m["sin_cotizacion"] = {"EURUSD": {"desde": "2026-11-30 12:23", "rondas": 12}}
+        v, f = tabla.spread_desde_medias("EURUSD", m, "0.0001", ahora)
+        self.assertEqual(f["tipo"], "promedio")
+        self.assertIn("no da una cotización nueva", f["nota"])
+
+
+class TestOperacionPrueba(unittest.TestCase):
+    """Importes esperados de la operación de prueba en SQX (ejemplos de examples/)."""
+
+    def test_tamano_eurusd(self):
+        d = ejemplo("EURUSD")
+        op = tabla.operacion_prueba(d)
+        texto = " | ".join(op["lineas"])
+        n = tabla.num_tabla
+        self.assertIn(f"= {tabla.dinero(n(d['spread']) * n(d['pip_tick']) * n(d['point_value']))} USD "
+                      "por operación con 1 lote", texto)
+        self.assertIn(f"Comisión: {tabla.dinero(n(d['comision']))} USD ida y vuelta", texto)
+        self.assertIn(f"triple: {tabla.dinero(3 * n(d['swap_largo']))}", texto)
+        self.assertEqual(op["faltan"], [])
+
+    def test_porcentaje_xauusd_necesita_precio(self):
+        d = ejemplo("XAUUSD")
+        op = tabla.operacion_prueba(d)
+        self.assertIn("comisión (hace falta el precio de entrada)", op["faltan"])
+        texto = " | ".join(tabla.operacion_prueba(d, "4000")["lineas"])
+        # 4000 × Point Value 100 = 400000 USD; 0.005 % = 20 USD; spread 48.23 × 0.01 × 100 = 48.23
+        self.assertIn("0.005 % de 400000.00 USD (1 lote a 4000) = 20.00 USD ida y vuelta", texto)
+        self.assertIn("= 48.23 USD por operación", texto)
+        self.assertIn("triple: -166.80 y 89.70", texto)  # swaps del ejemplo × 3
+
+    def test_pendientes_no_se_calculan(self):
+        op = tabla.operacion_prueba(ejemplo("BTCUSD"), "50000")
+        self.assertIn("swap", op["faltan"])
+        self.assertIn("spread", op["faltan"])
+
+    def test_orden_prueba(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / "XAUUSD.json"
+            d = ejemplo("XAUUSD")
+            d["consulta"] = dt.date.today().isoformat()
+            ruta.write_text(json.dumps(d), encoding="utf-8")
+            out = io.StringIO()
+            with redirect_stdout(out):
+                codigo = tabla.main(["prueba", str(ruta), "--precio", "4000"])
+        self.assertEqual(codigo, 0)
+        self.assertIn("= 20.00 USD ida y vuelta", out.getvalue())
 
 if __name__ == "__main__":
     unittest.main()

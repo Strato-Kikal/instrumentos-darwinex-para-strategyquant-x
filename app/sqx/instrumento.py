@@ -53,6 +53,13 @@ NOTAS_TRIPLE = {
 }
 NOTA_PROPIA = {"XTIUSD", "XNGUSD"}
 URL_NOTA_PROPIA = "https://help.darwinex.com/swaps-xtiusd-xngusd"
+# Leída el 2026-12-01: «XTIUSD and XNGUSD swap rates are not 3 times greater on Wednesdays […]
+# swap rates for these assets are reflected on Wednesdays as 1/3 of a normal weekday's amount in
+# the table of assets and spreads. The MT4 / MT5 terminal then automatically multiplies the rate
+# 3 times». Es decir: sin triple real, y el swap de la tabla del miércoles es 1/3 del normal.
+FECHA_NOTA_PROPIA = "2026-12-01"
+TEXTO_NOTA_PROPIA = ("swap similar todos los días laborables, sin triple: el miércoles la tabla de "
+                     "Darwinex lo muestra a 1/3 y MT5 lo multiplica por 3")
 
 REF_REGLAS = "reference/tabla-reglas.md"
 REF_VERIF = "reference/verificacion-fuentes.md"
@@ -261,11 +268,13 @@ class Preparacion:
                       f"datos actualizados por Darwinex el {act:%Y-%m-%d %H:%M} UTC" if act else "")
         self.clase, self.r, self.ticker = buscar(dx, self.simbolo)
         self.hora_dx, self.f_dx = hora_dx, hora_dx.date().isoformat()
+        self.act = act
         self.pagina = CLASES[self.clase]["pagina"]
         self.divisa = str(self.r.get("currency") or "").upper() or None
 
         self.campo_nombre_tipo()
         self.campo_pip()
+        self.leer_spread_instantaneo()  # la cotización también sirve para contrastar el tick real
         self.campo_tick()
         self.campo_point_value()
         self.campo_spread()
@@ -358,10 +367,31 @@ class Preparacion:
             return self.pend("no_pip_tick", "Darwinex no da el tick value o el contrato")
         calc = tv / ct
         if tick_dx is not None and calc != tick_dx:
+            if self.tick_en_cotizacion(tick_dx):
+                bid, ask, url = self.cotizacion
+                self.d["no_pip_tick"] = txt(tick_dx)
+                self.fu["no_pip_tick"] = {
+                    "tipo": "calculo",
+                    "formula": ("tick real (Pip/Tick Step) = tickSize de Darwinex, confirmado con la "
+                                "cotización del feed (bid y ask son múltiplos de tickSize y no de "
+                                "10 × tickSize); tickValue ÷ contrato no cuadra y se descarta"),
+                    "entradas": [self.ent("tickSize", txt(tick_dx)),
+                                 {"nombre": "cotización (bid / ask)", "valor": f"{txt(bid)} / {txt(ask)}",
+                                  "url": url, "fecha": self.ahora.date().isoformat()},
+                                 self.ent("tickValue de Darwinex (descartado)", txt(tv),
+                                          nota=f"{txt(tv)} ÷ contrato {txt(ct)} = {txt(calc)}, que "
+                                               "no es el paso de la cotización")]}
+                self.avisos.append(f"{self.ticker}: los datos de Darwinex no cuadran (tickValue "
+                                   f"{txt(tv)} ÷ contrato {txt(ct)} = {txt(calc)}, tickSize "
+                                   f"{txt(tick_dx)}). Pip/Tick Step = {txt(tick_dx)}, el tickSize, "
+                                   "porque la cotización del feed va en pasos de "
+                                   f"{txt(tick_dx)}. Confírmalo en MT5 → Especificación.")
+                return
             return self.pend("no_pip_tick", f"discrepancia en los datos de Darwinex: tick value "
                                             f"{txt(tv)} ÷ contrato {txt(ct)} = {txt(calc)}, pero "
-                                            f"tickSize = {txt(tick_dx)}. Compruébalo en MT5 → "
-                                            "Especificación")
+                                            f"tickSize = {txt(tick_dx)}, y la cotización del feed no "
+                                            "permite decidirlo. Compruébalo en MT5 → Especificación "
+                                            "(Tamaño del tick)")
         self.d["no_pip_tick"] = txt(calc)
         entradas = [self.ent("tick_value", txt(tv), unidad=self.divisa or ""),
                     self.ent("contrato", txt(ct))]
@@ -369,6 +399,16 @@ class Preparacion:
             entradas.append(self.ent("tickSize de Darwinex (comprobación)", txt(tick_dx)))
         self.fu["no_pip_tick"] = {"tipo": "calculo", "formula": "tick real (Pip/Tick Step) = tick_value ÷ contrato",
                                   "entradas": entradas}
+
+    def tick_en_cotizacion(self, tick):
+        """True si bid y ask del feed son múltiplos de «tick» y alguno no lo es de 10 × tick: la
+        cotización se mueve en pasos de «tick» (no más gruesos)."""
+        if not self.cotizacion or tick is None or tick <= 0:
+            return False
+        bid, ask, _ = self.cotizacion
+        if any(x % tick != 0 for x in (bid, ask)):
+            return False
+        return any(x % (tick * 10) != 0 for x in (bid, ask))
 
     def campo_point_value(self):
         ct = num(self.r, "contractSize")
@@ -403,8 +443,7 @@ class Preparacion:
         """Default Spread = spread medio de 30 días y 24 horas de Darwinex, sin comisiones, del
         muestreo automático (medias.json). No hace falta escribir nada. Si aún no hay bastantes
         muestras o no se puede descargar, queda pendiente y se rellena solo más adelante. El
-        spread instantáneo se lee aparte, solo como información."""
-        self.leer_spread_instantaneo()
+        spread instantáneo se lee aparte (leer_spread_instantaneo), solo como información."""
         nombre = "Spread medio automático (muestreo de Darwinex)"
         url = tabla.URL_DATOS_SPREAD
         try:
@@ -414,8 +453,18 @@ class Preparacion:
             self.avisos.append(f"No se pudo descargar el spread medio automático ({e.motivo}): "
                                "Default Spread queda pendiente. Vuelve a intentarlo en un rato.")
             return self.pend("spread", f"no se pudo descargar el spread medio automático ({e.motivo})")
+        est = tabla.estado_muestreo(medias, self.ahora)
+        if est["detenido"]:
+            self.avisos.append(f"Muestreo automático: {est['avisos'][0]}.")
+        hielo = tabla.congelado(self.ticker, medias)
+        if hielo:
+            self.avisos.append(f"{tabla.texto_congelado(self.ticker, hielo)}.")
+            if self.inst:
+                self.avisos.append("El spread instantáneo sale de esa cotización congelada: no se "
+                                   "muestra.")
+                self.inst = None
         valor, f = tabla.spread_desde_medias(self.ticker, medias, self.pip(), self.ahora)
-        if tabla.es_pendiente(valor):
+        if tabla.es_pendiente(valor) and not hielo:
             valor, f = self.spread_cierre_local() or (valor, f)
         self.d["spread"], self.fu["spread"] = valor, f
         if tabla.es_pendiente(valor):
@@ -428,10 +477,7 @@ class Preparacion:
             return
         self.consulta(nombre, url, hora, "correcto",
                       f"{f['lectura']} pips de media · {tabla.periodo_spread(f)}")
-        if tabla.dias_periodo(f) is not None and tabla.dias_periodo(f) < 30:
-            self.avisos.append(f"El spread medio cubre de momento {tabla.dias_periodo(f)} días "
-                               f"({f['desde']} → {f['hasta']}): el muestreo automático empezó hace "
-                               "poco y la media llegará sola a 30 días.")
+        # El aviso de media provisional (menos de 30 días) lo añade tabla.validar()
 
     def spread_cierre_local(self):
         """Si el muestreo aún no publicó el cierre de este símbolo, el último spread antes del
@@ -535,9 +581,24 @@ class Preparacion:
         self.fu["comision"] = {"tipo": "calculo", "formula": formula_txt,
                                "entradas": [cpo_e, ordenes] + entradas}
 
+    def dia_tabla_miercoles(self):
+        """True si los datos de Darwinex son del miércoles de trading (del martes 17:00 al jueves
+        00:00 de Nueva York): para XTIUSD y XNGUSD el swap de la tabla vale 1/3 del normal."""
+        momento = self.act or self.hora_dx
+        ny = hora_nueva_york(momento)
+        dia_trading = (ny + dt.timedelta(hours=7)).weekday()  # el día de trading empieza a las 17:00
+        return dia_trading == 2 or ny.weekday() == 2
+
     def campos_swap(self):
         for campo, k in (("swap_largo", "swapLong"), ("swap_corto", "swapShort")):
             v = num(self.r, k)
+            if self.ticker in NOTA_PROPIA and self.dia_tabla_miercoles():
+                momento = (self.act or self.hora_dx).strftime("%Y-%m-%d %H:%M")
+                self.pend(campo, f"{self.ticker}: los datos de Darwinex son del miércoles ({momento} "
+                                 f"UTC) y ese día su tabla muestra el swap a 1/3 del normal "
+                                 f"({k} = {txt(v) if v is not None else '—'}; {URL_NOTA_PROPIA}). "
+                                 "Vuelve a preparar la tabla otro día laborable")
+                continue
             if self.clase == "crypto":
                 self.pend(campo, "Darwinex no explica en su tabla la unidad del swap de cripto "
                                  f"({k} = {txt(v) if v is not None else '—'}); compruébalo en MT5 "
@@ -568,8 +629,12 @@ class Preparacion:
         cod = int(codigo) if isinstance(codigo, Decimal) and codigo == int(codigo) else None
         dia = DIAS.get(cod)
         if self.ticker in NOTA_PROPIA:
-            return self.pend("triple_swap", f"{self.ticker} tiene su propia nota de triple swap "
-                                            f"({URL_NOTA_PROPIA}); compruébala")
+            return self.pend("triple_swap", (
+                f"Darwinex no cobra triple swap en {self.ticker}: {TEXTO_NOTA_PROPIA} "
+                f"({URL_NOTA_PROPIA}, leída el {FECHA_NOTA_PROPIA}). StrategyQuant X pide un día "
+                "de triple y su documentación no dice cómo indicar «ninguno». Hay que comprobar en "
+                "SQX qué opción no triplica: una operación que cruce el rollover del miércoles debe "
+                "cargar 1 swap, no 3"))
         nota = NOTAS_TRIPLE.get(self.ticker) or NOTAS_TRIPLE.get(self.clase)
         if nota is None:
             return self.pend("triple_swap", "Darwinex no publica una nota de triple swap para "
@@ -604,10 +669,15 @@ class Preparacion:
 
     def campo_cobro(self):
         """Hora a la que Darwinex cobra el swap (dato del bróker, distinto del rollover de SQX)."""
-        if self.ticker in NOTA_PROPIA:
-            return self.pend_extra("cobro_swap", f"{self.ticker} tiene su propia nota de swaps "
-                                                 f"({URL_NOTA_PROPIA}); compruébala")
         nota = NOTAS_TRIPLE.get(self.ticker) or NOTAS_TRIPLE.get(self.clase)
+        if self.ticker in NOTA_PROPIA and nota:
+            self.x["cobro_swap"] = "17:00 Nueva York = 00:00 servidor MT5"
+            self.fx["cobro_swap"] = {
+                "tipo": "dato", "url": CLASES[self.clase]["pagina"], "fecha": FECHA_NOTAS,
+                "nota": f"hora de la nota de materias primas de Darwinex «{nota[1]}»; para "
+                        f"{self.ticker} no hay triple ({URL_NOTA_PROPIA}); hora del servidor MT5: "
+                        f"las 17:00 de Nueva York son las 00:00 ({URL_HORA_MT})"}
+            return
         if nota is None:
             return self.pend_extra("cobro_swap", "Darwinex no publica a qué hora cobra el swap de "
                                                  f"{CLASES[self.clase]['nombre']}")
@@ -705,6 +775,8 @@ def detalle(tabla_d, perfil, extras=None):
 # ---------------------------------------------------------------- textos de la página 1
 
 ESTADO_COMPLETO = "Datos completos · pendiente de validar en SQX"
+ESTADO_PROVISIONAL = ("Spread provisional (aún no es la media de 30 días) · resto de datos completos "
+                      "· pendiente de validar en SQX")
 
 
 def sin_aprox(v):
@@ -726,6 +798,9 @@ def textos(tabla_d, perfil, extras):
     fu = tabla_d["fuentes"]
     if tabla.es_cierre(fu.get("spread")):
         t["spread"] = f"{t['spread']} pips\núltimo spread · mercado cerrado"
+    elif tabla.media_provisional(fu.get("spread")):
+        t["spread"] = (f"{t['spread']} pips\nmedia PROVISIONAL de {tabla.dias_periodo(fu['spread'])} "
+                       "días · 24 h")
     elif not tabla.es_pendiente(t["spread"]):
         t["spread"] = f"{t['spread']} pips\nmedio 30 días · 24 h"
     if "spread_instantaneo" in tabla_d:
@@ -753,36 +828,29 @@ def textos(tabla_d, perfil, extras):
     return t
 
 
-def pruebas_sqx(tabla_d, perfil):
-    """Comprobaciones que solo se pueden hacer dentro de StrategyQuant X."""
+def pruebas_sqx(tabla_d, perfil, precio=None):
+    """Comprobaciones que solo se pueden hacer dentro de StrategyQuant X, con los importes que
+    debe cargar una operación de prueba de 1 lote (tabla.operacion_prueba, la misma de la skill).
+    precio: precio de entrada de referencia (la comisión en porcentaje lo necesita)."""
     pruebas = []
-    sp = tabla_d["spread"]
-    if tabla.es_cierre(tabla_d["fuentes"].get("spread")):
-        pruebas.append(f"Spread: Default Spread = {sp} pips, provisional (último spread antes del "
-                       "cierre, sin comisiones). Cuando el mercado reabra y haya muestras, vuelve a "
-                       "preparar la tabla para tener el spread medio. La comisión va en su casilla; "
-                       "comprueba que el backtest no la cobra dos veces.")
-    elif not tabla.es_pendiente(sp):
-        pruebas.append(f"Spread: Default Spread = {sp} pips (spread medio, sin comisiones). La "
-                       "comisión va en su casilla; comprueba que el backtest no la cobra dos veces.")
-    c = tabla_d["comision"]
-    if not tabla.es_pendiente(c):
-        if tabla_d["modelo_comision"] == "Comisión en porcentaje":
-            esperado = f"el {c} % del valor de la operación"
-        else:
-            esperado = f"{sin_aprox(c)} USD"
-        pruebas.append(f"Comisión: simula una operación de 1 lote; la comisión total registrada "
-                       f"(ida y vuelta) debe ser {esperado}.")
-    largo, corto = tabla_d["swap_largo"], tabla_d["swap_corto"]
+    f_sp = tabla_d["fuentes"].get("spread")
+    if tabla.es_cierre(f_sp):
+        pruebas.append(f"Default Spread = {tabla_d['spread']} pips es PROVISIONAL (último spread antes "
+                       "del cierre). Vuelve a preparar la tabla con el mercado abierto y muestras "
+                       "suficientes.")
+    elif tabla.media_provisional(f_sp):
+        pruebas.append(f"Default Spread = {tabla_d['spread']} pips es una media PROVISIONAL de "
+                       f"{tabla.dias_periodo(f_sp)} días; la de 30 días estará el "
+                       f"{tabla.fecha_media_completa(f_sp)}.")
+    op = tabla.operacion_prueba(tabla_d, precio)
     rollover = perfil.ajustes["rollover"]
-    if not (tabla.es_pendiente(largo) or tabla.es_pendiente(corto)):
-        pruebas.append(f"Rollover: una operación que cruce las {rollover} (rollover de SQX) debe "
-                       f"cobrar el swap una vez: {sin_aprox(largo)} USD por lote en compra, "
-                       f"{sin_aprox(corto)} en venta.")
-    dia = tabla_d["triple_swap"]
-    if not tabla.es_pendiente(dia):
-        pruebas.append(f"Triple swap: una operación abierta durante el rollover del {dia} debe "
-                       "cobrar el swap triple.")
+    for linea in op["lineas"]:
+        if linea.startswith("Swap"):
+            linea += f" (rollover de SQX a las {rollover})"
+        pruebas.append(linea + ".")
+    if op["lineas"]:
+        pruebas.append("La comisión va en su casilla y el spread en la suya: comprueba que el "
+                       "backtest no cobra ninguno dos veces.")
     return pruebas
 
 
@@ -802,7 +870,14 @@ def preparar(texto, fuentes, perfil):
     extras = {k: (p.x[k], p.fx[k]) for k in EXTRAS}
     pendientes = r.pendientes + [k for k in EXTRAS if p.x[k] == PEND]
     faltan = [ETIQUETAS.get(k, k) for k in pendientes]
-    estado = "COMPLETA" if not pendientes else "INCOMPLETA"
+    estado = "INCOMPLETA" if pendientes else "PROVISIONAL" if r.provisionales else "COMPLETA"
+    if pendientes:
+        estado_texto = "Datos incompletos · faltan: " + ", ".join(faltan)
+    elif r.provisionales:
+        estado_texto = ESTADO_PROVISIONAL
+    else:
+        estado_texto = ESTADO_COMPLETO
+    precio = (p.cotizacion[0] + p.cotizacion[1]) / 2 if p.cotizacion else None
     fila = tabla.fila_pdf(tabla_d, perfil)
     fila.update({k: v for k, (v, _) in extras.items()})
     return {
@@ -812,11 +887,10 @@ def preparar(texto, fuentes, perfil):
         "spread_etiqueta": tabla.etiqueta_spread(tabla_d["fuentes"]["spread"]),
         "spread_datos": {"url": tabla.URL_DATOS_WEB},
         "estado": estado, "pendientes": pendientes, "faltan": faltan,
-        "estado_texto": ESTADO_COMPLETO if not pendientes else
-                        "Datos incompletos · faltan: " + ", ".join(faltan),
+        "provisionales": r.provisionales, "estado_texto": estado_texto,
         "avisos": p.avisos + r.avisos, "consultas": p.consultas,
         "perfil": describir_perfil(perfil), "tabla": tabla_d,
         "fila_pdf": fila, "textos": textos(tabla_d, perfil, extras),
-        "pruebas_sqx": pruebas_sqx(tabla_d, perfil),
+        "pruebas_sqx": pruebas_sqx(tabla_d, perfil, precio),
         "detalle": detalle(tabla_d, perfil, extras),
     }

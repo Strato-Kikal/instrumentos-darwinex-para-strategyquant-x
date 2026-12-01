@@ -10,7 +10,7 @@
 | Bróker | Darwinex (bid/ask del feed que usa su propia web, `widgets.fxbluelabs.com`) |
 | Periodo estadístico | Últimos 30 días naturales |
 | Franja horaria | 24 horas: todas las horas con el mercado abierto |
-| Muestras | Una cada 15 minutos (tarea programada de GitHub Actions `spread-medio.yml`) |
+| Muestras | Una cada 15 minutos (tarea `spread-medio.yml` de GitHub Actions, lanzada por un cron externo) |
 | Comisiones | Excluidas: es solo ask − bid |
 | Unidad | Pips del Pip/Tick Size de la tabla (forex 0.0001, JPY 0.01, índices y cripto 1, metales y materias primas el tick real) |
 | Destino | Casilla Default Spread del instrumento en StrategyQuant X |
@@ -32,9 +32,15 @@ Cada 15 minutos, la tarea programada:
 
 **Mercado cerrado y media pendiente** (desde el 2026-11-28): Default Spread lleva, de forma **provisional**, el **último spread de la última sesión abierta**: ask − bid de la última cotización de Darwinex antes del cierre (con el mercado cerrado el feed sigue dando esa cotización; si no la da, la última muestra guardada), en pips del Pip/Tick Size de la tabla y sin comisiones. Fuente `cierre`, con `cierre_utc` (hora del cierre según el horario de Darwinex) y `reabre_utc` (reapertura). En cada ronda, el muestreo la publica en `medias.json` («cierres») para los símbolos cerrados; la app, si aún no está publicada, la calcula con el feed y el horario de Darwinex. Solo vale hasta la reapertura: después, la tabla vuelve a PENDIENTE hasta tener 48 muestras, y `tabla.py validar` rechaza un valor `cierre` consultado con el mercado ya abierto. En cuanto hay media, la media tiene prioridad. El PDF lo indica («último spread · mercado cerrado»).
 
-**Arranque**: el muestreo empezó el 2026-11-28. Hasta que acumule 30 días, la media cubre los días que lleva; la ficha lo dice («el muestreo empezó hace N días») y el script avisa. A partir del 2026-12-27 la media ya es de 30 días completos.
+**Arranque y media provisional**: el muestreo empezó el 2026-11-28. Mientras la media cubra menos de 30 días (o el símbolo lleve menos tiempo), es una **media PROVISIONAL de N días**: la tabla es válida, pero su estado es **PROVISIONAL**, no COMPLETA, y el PDF lo indica en ámbar con la fecha en que llegará a 30 días. A partir del 2026-12-27 la media ya es de 30 días completos (para los símbolos con muestras desde el 2026-11-28). El último spread de cierre también deja la tabla PROVISIONAL.
 
-**Si la tarea se detiene** (por ejemplo, GitHub desactiva las tareas programadas de un repositorio sin actividad), `hasta` deja de avanzar y el script avisa cuando el periodo termina más de 4 días antes de la consulta.
+**Primera cotización**: la primera vez que se ve un símbolo, su cotización solo se guarda como referencia; cuenta a partir de la siguiente distinta (así una cotización congelada nunca entra en la media).
+
+**Feed congelado**: si un símbolo con el mercado abierto repite la misma cotización (o no da ninguna) durante 8 rondas seguidas (2 horas), `medias.json` lo publica en `sin_cotizacion` con la hora del último cambio. Default Spread queda PENDIENTE con ese motivo (no «faltan muestras»), y la app no muestra el spread instantáneo de esa cotización. Comprobado el 2026-12-01: BTCUSD y ETHUSD repiten la misma cotización en el feed al menos desde el 2026-11-26.
+
+**Si la tarea se detiene** (cron externo, token caducado o GitHub Actions): `medias.json` deja de actualizarse. La fuente del spread guarda `generado_utc` y `tabla.py validar` avisa si se generó más de 2 horas antes de la consulta; `tabla.py muestreo` muestra el estado y sale con 1 si está detenido; la tarea `vigilancia-muestreo.yml` falla (y GitHub avisa por correo) en ese caso. Si `hasta` termina más de 4 días antes de la consulta, también hay aviso.
+
+**Lanzamiento**: desde la 2.5.1, un cron externo (Hostinger) lanza `spread-medio.yml` cada 15 minutos por `workflow_dispatch` con un token de GitHub de alcance limitado; el token caduca hacia el 2027-03-01 y hay que renovarlo antes.
 
 ### Diferencias con Forex Benchmark (criterio anterior)
 
