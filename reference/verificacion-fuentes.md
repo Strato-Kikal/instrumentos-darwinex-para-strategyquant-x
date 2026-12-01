@@ -62,6 +62,21 @@ La skill pone en SQ la comisión por orden × 2. Hay una base suficiente: Darwin
 
 `tabla.py prueba <SÍMBOLO> [--precio P]` (o la app, en «Comprobaciones pendientes en SQX») calcula lo que SQX debe cargar a una operación de 1 lote: coste del spread (Default Spread × Pip/Tick Size × Point Value), comisión (importe fijo o % del valor = precio × Point Value), swap de un rollover normal y swap del día del triple (× 3). En SQX: backtest con una sola operación, abrir la lista de operaciones y comparar. Si la comisión sale el doble, SQX la cobra por lado (cambia `FACTOR_IDA_VUELTA`); si la de porcentaje sale 100 veces mayor o menor, SQX usa otra unidad. Para XTIUSD/XNGUSD, probar qué valor de Triple swap hace que una operación que cruce el miércoles cargue 1 swap.
 
+### Comprobaciones por símbolo (valores del 2026-12-01; nada de esto se ha hecho aún en SQX ni en MT5)
+
+Swaps, precios y tipos de cambio cambian cada día: antes de la prueba, vuelve a preparar la tabla y toma los importes de «Comprobaciones pendientes en SQX» de ese PDF. Backtest de una sola operación de 1 lote; los importes salen en la lista de operaciones.
+
+| Símbolo | Dónde | Dato a mirar | Resultado esperado |
+|---|---|---|---|
+| EURUSD (spread y swap normal) | SQX, operación comprada y cerrada sin cruzar rollover; otra mantenida una noche de lunes, martes o jueves | Coste del spread; swap de esa noche | Spread = Default Spread × 0.0001 × 100000 = Default Spread × 10 USD (cuando Default Spread deje de estar pendiente). Swap compra = Swap largo (−8.30 USD el 2026-12-01) |
+| EURUSD (swap triple) | SQX, compra mantenida la noche del miércoles | Swap de esa noche | 3 × Swap largo (−24.90 USD el 2026-12-01) |
+| NDX (comisión fija) | SQX | Comisión de la operación | 5.50 USD. Si sale 11.00, SQX la cobra por lado: cambiar `FACTOR_IDA_VUELTA` |
+| NDX (swap triple) | SQX, compra mantenida la noche del viernes | Swap de esa noche | 3 × Swap largo (−133.17 USD el 2026-12-01) |
+| XAUUSD (comisión en %) | SQX | Comisión de la operación y precio de entrada | 0.005 % × precio de entrada × 100 (18.06 USD a 3611.545). 2× = por lado; 100× mayor o menor = SQX usa otra unidad (0.005 como fracción, o en puntos básicos) |
+| NI225 | MT5 → Observación del mercado → Especificación | Contract size, Tick size y paso de la cotización | Contract size 100, Tick size 1 y cotización en enteros: confirma Pip/Tick Step = 1 y Point Value = 100 JPY (0.63 USD aprox. el 2026-12-01). Si MT5 da otro contrato, la tabla está mal |
+| XTIUSD, XNGUSD | MT5 → Especificación; luego SQX con una compra que cruce la noche del miércoles | «Día del swap triple» de MT5; en SQX, qué valor de Triple swap carga 1 swap (no 3) ese miércoles | MT5: miércoles (multiplica ×3 el swap mostrado a 1/3 ⇒ cobro neto ≈ 1 día). SQX: resultado desconocido; hasta verlo, Triple swap sigue PENDIENTE |
+| BTCUSD, ETHUSD | MT5 → Especificación | Tipo de swap, swap largo/corto y día del swap triple | Desconocido: Darwinex da swapLong −21.456 (BTCUSD) y −0.597 (ETHUSD) sin unidad, y tripleSwapDay = 5 (jueves). Si MT5 dice «en dinero» por lote, la tabla puede usarlos tal cual; si dice «en puntos» o «en %», hay que convertirlos. Spread: PENDIENTE mientras el feed siga congelado |
+
 ## Otros puntos pendientes
 
 - La captura de la ventana de clonado de build 143 (nombre exacto de la zona EST+07 en el desplegable): ver guias/descarga-y-clonacion.md.
