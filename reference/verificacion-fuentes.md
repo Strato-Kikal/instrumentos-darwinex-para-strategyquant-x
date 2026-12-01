@@ -41,7 +41,7 @@ La skill pone en SQ la comisión por orden × 2. Hay una base suficiente: Darwin
 | Horario de cada símbolo | Verificado | Campos `timezone`, `opentime` y `closetime` del JSON de Darwinex (p. ej., forex 17:05–16:55 Nueva York; GDAXI 01:30–20:55 Londres; NI225 09:31–15:59 Nueva York) |
 | Pips con el Pip/Tick Size de la tabla | Verificado | Misma regla que la tabla (`pip_regla` en app/sqx/instrumento.py). Prueba con cotizaciones reales del 2026-11-27: EURUSD 0.5, XAUUSD 41, XAGUSD 19 (pip 0.001), NDX 0.9, XTIUSD 4 |
 | Muestra cada 15 minutos | Según GitHub | Las tareas programadas de GitHub Actions pueden retrasarse en horas de mucha carga; el número real de muestras queda en `muestras` |
-| La media converge con la de Forex Benchmark | Pendiente | Forex Benchmark promedia minuto a minuto. Comparar cuando haya 30 días de muestras (a partir del 2026-12-27) |
+| La media converge con la de Forex Benchmark | Pendiente | Forex Benchmark promedia minuto a minuto. Comparar cuando haya 30 días de muestras (a partir del 2026-12-29) |
 
 **Comprobación pendiente en StrategyQuant build 143:** con una operación de 1 lote, el coste del spread debe ser Default Spread × valor del pip, y la comisión debe cobrarse una sola vez, aparte del spread.
 
