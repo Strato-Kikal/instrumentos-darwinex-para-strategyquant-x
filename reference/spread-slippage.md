@@ -94,7 +94,7 @@ No consultes el endpoint interno de la página ni la «scrapees» seleccionando 
 Sin dato verificable, Default Spread queda **PENDIENTE DE VERIFICAR** y la tabla **INCOMPLETA**. El motivo indica las alternativas, **sin aplicarlas**:
 1. medir el spread medio de 30 días y 24 horas en MT5 conectado a Darwinex;
 2. el promedio que publica Darwinex (`spreadAverage` en sus datos), avisando de que no indica su periodo ni su unidad (el 2026-11-26 daba entre un 10 % y un 50 % menos que Forex Benchmark: EURUSD 0.38 frente a 0.42, USDJPY 0.47 frente a 0.98);
-3. otra fuente que indique la academia.
+3. otra fuente verificable de spread medio con el mismo criterio.
 
 Nunca uses el spread de otro bróker ni el spread instantáneo como sustituto.
 

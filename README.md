@@ -125,6 +125,7 @@ tests/test_tabla.py      pruebas (unittest)
 app/                     aplicación independiente «Instrumentos SQX» (PWA + servidor; ver app/README.md)
 .github/workflows/       pruebas automáticas en GitHub Actions
 LICENSE                  licencia MIT
+NOTICE                   avisos de marcas y atribuciones de terceros
 ```
 
 ## Autor y licencia
@@ -136,3 +137,5 @@ Copyright (c) 2026 Kike Argandona
 ## Aviso
 
 Herramienta de preparación de datos. No es asesoramiento financiero. Los CFD tienen un riesgo alto de pérdida.
+
+Proyecto independiente, sin afiliación ni respaldo de StrategyQuant ni de Darwinex. StrategyQuant, StrategyQuant X, SQX y Darwinex son marcas de sus titulares. Atribuciones y datos de terceros: [NOTICE](NOTICE).

@@ -11,7 +11,7 @@ Cada regla se apoya en una fuente oficial de [verificacion-fuentes.md](verificac
 | Regla | Cómo se aplica | Base |
 |---|---|---|
 | Punto decimal | En StrategyQuant y en el JSON, siempre punto: `0.01`, nunca `0,01`. | Formato del script |
-| Spread medio | Default Spread = Spread medio de 30 días — 24 horas — Darwinex — muestreo automático ISQX cada 15 min — sin comisiones ([spread-slippage.md](spread-slippage.md)). Lo da `tabla.py spread <SÍMBOLO>`; nadie lo escribe. Sin muestras suficientes, PENDIENTE (se rellena solo). El instantáneo es solo informativo. | Criterio de la academia (30 días, 24 h, Darwinex, sin comisiones); fuente automática desde el 2026-11-28 |
+| Spread medio | Default Spread = Spread medio de 30 días — 24 horas — Darwinex — muestreo automático ISQX cada 15 min — sin comisiones ([spread-slippage.md](spread-slippage.md)). Lo da `tabla.py spread <SÍMBOLO>`; nadie lo escribe. Sin muestras suficientes, PENDIENTE (se rellena solo). El instantáneo es solo informativo. | Criterio de configuración (30 días, 24 h, Darwinex, sin comisiones); fuente automática desde el 2026-11-28 |
 | Spread en pips | SQ pide el spread en pips de Pip/Tick. MT5 lo muestra en puntos (1 punto = 1 tick). Pips = puntos × No Pip/Tick ÷ Pip/Tick. Si Pip/Tick y No Pip/Tick coinciden, el número no cambia; si el tick es 10 veces menor, se divide entre 10, y así sucesivamente. Ejemplo del foro de SQ: 41 puntos en GBPJPY → 4.1. | Doc data-settings de SQ; foro de SQ |
 | Comisión | Por orden de Darwinex × 2, en USD (ver Tabla 2). | help.darwinex.com/execution-costs; foro de SQ |
 | Modelo de comisión | «Comisión en porcentaje» cuando la tabla de Darwinex da la comisión como % del valor de la orden; si no, «En función del tamaño». | Tablas de Darwinex |

@@ -257,12 +257,12 @@ class TestFuentes(unittest.TestCase):
         d["fuentes"]["spread"] = d["fuentes"]["spread_instantaneo"]
         self.assertTrue(any("no una lectura instantánea" in x for x in errores(d)))
 
-    def test_criterio_de_la_academia(self):
+    def test_criterio_spread(self):
         for clave, valor in (("periodo_dias", "7"), ("franja", "Day"), ("comision", "incluida"),
                              ("broker", "IC Markets (Raw)"), ("unidad", "puntos")):
             d = ejemplo("EURUSD")
             d["fuentes"]["spread"][clave] = valor
-            self.assertTrue(any(f"spread.{clave}" in x and "criterio de la academia" in x
+            self.assertTrue(any(f"spread.{clave}" in x and "criterio de la skill" in x
                                 for x in errores(d)), clave)
         d = ejemplo("EURUSD")
         d["fuentes"]["spread"]["fuente"] = "Myfxbook"

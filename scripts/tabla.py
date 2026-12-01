@@ -131,7 +131,7 @@ def motivo_sin_spread_medio(simbolo, promedio_darwinex=None):
           if promedio_darwinex else ", si lo publica (sin periodo ni unidad conocidos)")
     return (f"{causa}. Alternativas, sin aplicar: 1) medir el spread medio de 30 días y 24 horas en "
             f"MT5 conectado a Darwinex; 2) el promedio que publica Darwinex{pd}; 3) otra fuente "
-            "que indique la academia")
+            "verificable de spread medio con el mismo criterio")
 
 
 def es_muestreo(f):
@@ -562,7 +562,7 @@ def validar_promedio(pre, f, consulta, r):
         return
     for k, v in CRITERIO_SPREAD.items():
         if f.get(k) != v:
-            r.errores.append(f"{pre}.{k}: «{f.get(k)}»; el criterio de la academia es «{v}» "
+            r.errores.append(f"{pre}.{k}: «{f.get(k)}»; el criterio de la skill es «{v}» "
                              f"({ETIQUETA_SPREAD})")
     if not str(f.get("url", "")).startswith(URL_FXB.rstrip("/")):
         r.errores.append(f"{pre}.url: debe ser {URL_FXB}")
