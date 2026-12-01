@@ -1,6 +1,6 @@
 # Cambios
 
-## 2.6.0 (en desarrollo, rama `revision-final`; sin publicar)
+## 2.6.0 (2026-12-01): spread provisional, vigilancia del muestreo y excepciones
 
 - **Spread medio provisional**: una media de menos de 30 días o el último spread de cierre ya no dejan la tabla COMPLETA, sino **PROVISIONAL** (válida, en ámbar en el PDF y en la app, con la fecha en que la media llegará a 30 días; sufijo `_PROVISIONAL`). `validar --estricto` la cuenta como fallo.
 - **Muestreo**: la primera cotización de un símbolo solo sirve de referencia (no cuenta); nueva lista `sin_cotizacion` en `medias.json` con los símbolos que llevan 2 horas con el mercado abierto sin cotización nueva (feed congelado: BTCUSD y ETHUSD desde al menos el 2026-11-26). Default Spread lo explica en vez de decir que faltan muestras, y la app no muestra el spread instantáneo de una cotización congelada. Nuevo archivo de estado `vigilancia.json` en la rama de datos.
@@ -9,7 +9,7 @@
 - **NI225**: Pip/Tick Step = tickSize (1) cuando la cotización del feed lo confirma (el tickValue de Darwinex no cuadra y se descarta); antes quedaba pendiente.
 - **XTIUSD y XNGUSD**: según help.darwinex.com/swaps-xtiusd-xngusd no hay triple swap real; Triple swap queda pendiente con el motivo exacto y la prueba en SQX que lo resuelve; los swaps leídos con datos del miércoles quedan pendientes (Darwinex los muestra a 1/3); la hora de cobro sale de la nota de materias primas.
 - Documentación: excepciones en `reference/tabla-reglas.md`, revisión de fuentes del 2026-12-01 y procedimiento de la prueba en SQX en `reference/verificacion-fuentes.md`.
-- Pruebas: skill 96 → 105; app 74 → 79. App «Instrumentos SQX» 2.6.0 (caché de la PWA v6).
+- Pruebas: skill 96 → 105; app 74 → 79. App «Instrumentos SQX» 2.6.0 (caché de la PWA v6); descarga en Releases (`instrumentos-sqx-2.6.0.zip`).
 
 ## 2.5.1 (2026-12-01): textos neutrales y avisos
 
