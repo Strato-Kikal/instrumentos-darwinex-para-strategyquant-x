@@ -102,14 +102,14 @@ Título «Configuración de símbolos de StrategyQuant para Darwinex», dos tabl
 
 - **Lecturas del momento**: spread medio y swaps cambian; StrategyQuant aplica un valor fijo a todo el histórico.
 - **Spread medio automático**: una muestra cada 15 minutos (Forex Benchmark promedia minuto a minuto), con el feed de precios que usa la web de Darwinex, que no está documentado. El muestreo empezó el sábado 2026-11-28, con el mercado cerrado; la primera muestra válida es del lunes 2026-11-30, así que hasta el 2026-12-29 la media cubre menos de 30 días (la ficha lo indica), y cada símbolo necesita 48 muestras (unas 12 horas de mercado) antes de tener valor. La tarea la lanza un cron externo cada 15 minutos (desde 2.5.1; antes, el `schedule` de GitHub, que se retrasaba o se saltaba ejecuciones): si deja de lanzarse, el script avisa de que el periodo se ha quedado atrás.
-- **Comisión ida y vuelta**: un administrador de StrategyQuant confirma que la comisión se aplica ida y vuelta, pero no hay página de documentación formal ni prueba en build 143. Ver `reference/verificacion-fuentes.md` para la prueba de una operación que lo cierra.
+- **Comisión ida y vuelta**: un administrador de StrategyQuant confirma que la comisión se aplica ida y vuelta, pero no hay página de documentación formal para la build 143. Es el criterio de la skill, con sus fuentes en `reference/verificacion-fuentes.md`.
 - **Point Value convertido** (« aprox.»): usa el tipo del BCE de un día; el tipo real cambia a lo largo del histórico.
-- **Cripto**: Darwinex no publicaba su tabla de cripto el 2026-10-27; esos datos salen PENDIENTE DE VERIFICAR hasta comprobarlos en MT5.
+- **Cripto**: Darwinex no documenta la unidad de los swaps de cripto ni su triple swap; esos datos salen PENDIENTE DE VERIFICAR con ese motivo.
 - **Sistemas probados a mano**: macOS (Darwin 25.6, Python 3.9.6, Google Chrome 156). En Windows y Linux solo se ejecutan las pruebas automáticas de CI; la generación del PDF con un navegador real no se ha comprobado a mano en esos sistemas.
 - **Spread instantáneo**: el feed de precios que usa la web de Darwinex (widgets.fxbluelabs.com) no está documentado y puede cambiar sin aviso. Solo da información; nunca va en Default Spread.
 - **Disponibilidad de Darwinex**: la propia tabla de Darwinex indica (2026-11-26) que las cuentas de Forex y CFD no están disponibles para nuevos clientes minoristas residentes en España. Comprueba tu caso antes de usar estos datos.
 - Solo Darwinex y cuenta en USD. Las guías de interfaz describen la build 143; la 144 añade importación directa desde MT5.
-- El validador comprueba formato, fuentes y coherencia interna, **no** que el dato publicado por Darwinex sea correcto. La validación final sigue siendo MT5 → Observación del mercado → Especificación.
+- El validador comprueba formato, fuentes, fechas, unidades, fórmulas y coherencia interna, **no** que el dato publicado por Darwinex sea correcto. Con eso, una tabla queda COMPLETA: la skill no pide comprobaciones en MT5 ni en SQX.
 
 ## Estructura
 

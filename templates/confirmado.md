@@ -14,9 +14,6 @@ Pantallas ya vistas en capturas de la build 143 (2026-10-19). Si tu build muestr
 - Edit symbol: Data symbol name, Bar type y Timezone (solo lectura), Choose instrument (filtro de broker profile + instrumento + Add new instrument), vista gris del instrumento, Swap con Help. Broker profiles: SQ default, [[Darwinex]], [[Dukascopy]], [[FTMO]], [[ICMarkets]], [[Monevis]], [[OANDA]], [[Pepperstone]], [[RoboForex]], [[The5ers]]. Zona de Darwinex: «(EST+07) New York Trading hours, US DST, DST: Yes».
 - Ventana de clonado:
 
-## Comprobaciones hechas en StrategyQuant
-- Comisión ida y vuelta (backtest de 1 operación, ver reference/verificacion-fuentes.md):
-
 ## Activos preparados
 | Activo | Tabla (PDF) | Estado |
 |--------|-------------|--------|

@@ -481,6 +481,10 @@ class Preparacion:
             # Tampoco vale como precio de referencia de la comprobación de la comisión en %
             self.cotizacion = None
         valor, f = tabla.spread_desde_medias(self.ticker, medias, self.pip(), self.ahora)
+        if hielo and tabla.es_pendiente(valor):
+            # Texto propio de la app (la skill no remite a MT5)
+            f["motivo"] = f["motivo"].replace(tabla.FIN_CONGELADO, "Si persiste, mide el spread "
+                                              "medio en MT5 conectado a Darwinex")
         if tabla.es_pendiente(valor) and not hielo:
             valor, f = self.spread_cierre_local() or (valor, f)
         self.d["spread"], self.fu["spread"] = valor, f

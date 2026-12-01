@@ -65,7 +65,7 @@ class TestCasosCorrectos(unittest.TestCase):
         self.assertEqual((r.estado, r.pendientes, r.errores), ("INCOMPLETA", ["spread"], []))
         motivo = ejemplo("NDX")["fuentes"]["spread"]["motivo"]
         self.assertIn("Forex Benchmark no publica", motivo)
-        self.assertIn("Alternativas, sin aplicar", motivo)
+        self.assertIn("sin aplicar", motivo)
 
     def test_swaps_admiten_ambos_signos(self):
         d = ejemplo("NDX")
@@ -952,17 +952,81 @@ class TestOperacionPrueba(unittest.TestCase):
         self.assertIn("swap", op["faltan"])
         self.assertIn("spread", op["faltan"])
 
-    def test_orden_prueba(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            ruta = Path(tmp) / "XAUUSD.json"
-            d = ejemplo("XAUUSD")
-            d["consulta"] = dt.date.today().isoformat()
-            ruta.write_text(json.dumps(d), encoding="utf-8")
-            out = io.StringIO()
-            with redirect_stdout(out):
-                codigo = tabla.main(["prueba", str(ruta), "--precio", "4000"])
-        self.assertEqual(codigo, 0)
-        self.assertIn("= 20.00 USD ida y vuelta", out.getvalue())
+    def test_ya_no_hay_orden_prueba(self):
+        # La skill no pide backtests: la orden «prueba» se retiró (la app conserva operacion_prueba)
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as e:
+            tabla.main(["prueba", "XAUUSD", "--precio", "4000"])
+        self.assertEqual(e.exception.code, 2)
+
+
+# Frases que presentan una comprobación manual en MT5 o SQX como paso de la skill
+MANUAL = [r"MT5 ?(→|->)", r"Especificación", r"\bbacktests?\b", r"tabla\.py prueba",
+          r"(?<!«)[Cc]omprobaci[oó]n(es)? pendientes? en (MT5|MetaTrader|SQX|StrategyQuant)",
+          r"(compru[eé]ba(lo|los)?|confirma(do)?|valida(do|da|r)?|prueba|probarlo)[^.|\n]{0,40}"
+          r"\b(en|dentro de) (MT5|MetaTrader|SQX|StrategyQuant)"]
+
+
+def manuales(texto):
+    """Frases de MANUAL en el texto (sin contar las URL)."""
+    import re
+    texto = re.sub(r"https?://\S+", "", texto)
+    texto = re.sub(r"\bni (hacer|que haga) (un )?backtests?", "", texto)  # la prohibición misma
+    return [m.group(0) for patron in MANUAL for m in re.finditer(patron, texto)]
+
+
+class TestSinValidacionManual(unittest.TestCase):
+    """La skill termina sin abrir MT5 ni SQX: estados y textos solo dependen de las comprobaciones
+    automáticas (fuentes, fechas, unidades, fórmulas y coherencia)."""
+
+    def salida(self, d):
+        r = tabla.validar(d, PERFIL)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            tabla.informe(d["simbolo"], r)
+        inc = [d["simbolo"]] if r.estado == "INCOMPLETA" else []
+        prov = [d["simbolo"]] if r.estado == "PROVISIONAL" else []
+        html = tabla.html_doc([tabla.fila_pdf(d, PERFIL)], inc, prov)
+        return r, out.getvalue() + json.dumps(d, ensure_ascii=False) + html
+
+    def test_completa_sin_pasos_manuales(self):
+        r, texto = self.salida(con_muestreo())
+        self.assertEqual((r.estado, r.errores, r.pendientes), ("COMPLETA", [], []))
+        self.assertIn("TABLA COMPLETA", texto)
+        self.assertEqual(manuales(texto), [])
+
+    def test_provisional_sin_pasos_manuales(self):
+        hoy = dt.date.today()
+        r, texto = self.salida(con_muestreo(desde=(hoy - dt.timedelta(days=4)).isoformat()))
+        self.assertEqual(r.estado, "PROVISIONAL")
+        self.assertIn("SPREAD PROVISIONAL", texto)
+        self.assertEqual(manuales(texto), [])
+
+    def test_pendiente_con_motivo_y_sin_pasos_manuales(self):
+        d = ejemplo("EURUSD")
+        ahora = dt.datetime.now(dt.timezone.utc)
+        m = medias(muestras=1)
+        m["sin_cotizacion"] = {"EURUSD": {"desde": "2026-11-30 12:23", "rondas": 12}}
+        d["spread"], d["fuentes"]["spread"] = tabla.spread_desde_medias("EURUSD", m, "0.0001", ahora)
+        d["consulta"] = d["creada"] = ahora.date().isoformat()
+        r, texto = self.salida(d)
+        self.assertEqual((r.estado, r.pendientes), ("INCOMPLETA", ["spread"]))
+        self.assertIn("no da una cotización nueva de EURUSD", d["fuentes"]["spread"]["motivo"])
+        self.assertIn(tabla.FIN_CONGELADO, d["fuentes"]["spread"]["motivo"])
+        self.assertEqual(manuales(texto), [])
+        self.assertEqual(manuales(tabla.motivo_sin_spread_medio("NDX")), [])
+
+    def test_ejemplos_sin_pasos_manuales(self):
+        for s in ("EURUSD", "NDX", "XAUUSD", "BTCUSD"):
+            self.assertEqual(manuales(self.salida(ejemplo(s))[1]), [], s)
+
+    def test_documentos_de_la_skill_sin_pasos_manuales(self):
+        raiz = Path(__file__).resolve().parent.parent
+        rutas = [raiz / "SKILL.md"] + sorted((raiz / "reference").glob("*.md")) + \
+            sorted((raiz / "guias").glob("*.md")) + sorted((raiz / "templates").glob("*")) + \
+            sorted((raiz / "examples").glob("*.json"))
+        for ruta in rutas:
+            texto = ruta.read_text(encoding="utf-8")
+            self.assertEqual(manuales(texto), [], ruta.name)
 
 if __name__ == "__main__":
     unittest.main()

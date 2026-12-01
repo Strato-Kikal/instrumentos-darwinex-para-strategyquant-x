@@ -61,7 +61,7 @@ Claves opcionales en cualquier fuente: `nota`, `texto_v1` (texto original de una
 - **NO VÁLIDA**: hay ✗. `generar` no crea el PDF.
 - **INCOMPLETA**: válida, pero con datos `PENDIENTE DE VERIFICAR`. El PDF se genera con `_INCOMPLETA` en el nombre, un aviso bajo el título y las casillas en rojo.
 - **PROVISIONAL**: válida y sin pendientes, pero Default Spread es una media de menos de 30 días o el último spread de cierre. El PDF lleva `_PROVISIONAL` en el nombre y un aviso ámbar. `validar --estricto` la cuenta como fallo.
-- **COMPLETA**: todos los valores y sus fuentes pasan las comprobaciones. Esto no sustituye la revisión final en MT5 → Especificación.
+- **COMPLETA**: todos los valores y sus fuentes pasan las comprobaciones automáticas (fuentes, fechas, unidades, fórmulas y coherencia). Es el estado final: no hace falta comprobar nada en MT5 ni en SQX.
 
 ## Ejemplo de fuentes
 
