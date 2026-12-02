@@ -11,7 +11,9 @@ Sirve la aplicación web (app/web/) y la API:
                                           los datos y el PDF (base64)
     GET /api/salud                        comprobación de vida
 
-Variables: PORT (puerto, para alojamientos), SQD_PERFIL (perfil JSON de la skill).
+Variables: PORT (puerto, para alojamientos), SQD_PERFIL (perfil JSON de la skill),
+ISQX_PROXY=1 (detrás de un proxy o alojamiento: la IP del visitante sale de X-Forwarded-For;
+se activa sola en Render, que define RENDER=true).
 """
 import argparse
 import base64
@@ -40,7 +42,22 @@ TIPOS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=u
 CSP = ("default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
        "connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; "
        "base-uri 'none'; form-action 'self'")
-LIMITE_POR_MINUTO = 20
+LIMITE_POR_MINUTO = 20   # por visitante
+LIMITE_GLOBAL = 120      # entre todos, para no cargar las fuentes si la app es pública
+
+
+def detras_de_proxy():
+    """True si un proxy (alojamiento, túnel) reenvía las peticiones: entonces la IP de la conexión
+    es la del proxy y la del visitante llega en X-Forwarded-For."""
+    return os.environ.get("ISQX_PROXY") == "1" or os.environ.get("RENDER") == "true"
+
+
+def ip_visitante(direccion, cabeceras, proxy):
+    if proxy:
+        reenviada = (cabeceras.get("X-Forwarded-For") or "").split(",")[0].strip()
+        if reenviada:
+            return reenviada[:64]
+    return direccion
 
 
 class Limitador:
@@ -92,14 +109,22 @@ class Manejador(BaseHTTPRequestHandler):
     fuentes = None
     perfil = None
     limitador = None
+    limitador_global = None
+    proxy = False
+
+    def ip(self):
+        return ip_visitante(self.client_address[0], self.headers, self.proxy)
 
     def log_message(self, formato, *args):  # registro breve en la consola
-        sys.stderr.write(f"[{self.log_date_time_string()}] {self.address_string()} {formato % args}\n")
+        sys.stderr.write(f"[{self.log_date_time_string()}] {self.ip()} {formato % args}\n")
 
     def cabeceras_comunes(self):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Content-Security-Policy", CSP)
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if self.proxy:  # el alojamiento sirve la app por HTTPS
+            self.send_header("Strict-Transport-Security", "max-age=31536000")
 
     def enviar(self, codigo, cuerpo, tipo, cache="no-store"):
         self.send_response(codigo)
@@ -123,7 +148,7 @@ class Manejador(BaseHTTPRequestHandler):
         if url.path == "/api/salud":
             return self.enviar_json(200, {"ok": True, "app": NOMBRE, "version": VERSION})
         if url.path == "/api/instrumento":
-            if not self.limitador.permitir(self.client_address[0]):
+            if not (self.limitador.permitir(self.ip()) and self.limitador_global.permitir("*")):
                 return self.enviar_json(429, {"error": {"codigo": "demasiadas_consultas",
                                                         "mensaje": "Demasiadas consultas seguidas. "
                                                                    "Espera un minuto."}})
@@ -150,10 +175,12 @@ class Manejador(BaseHTTPRequestHandler):
         self.enviar(200, destino.read_bytes(), tipo, cache)
 
 
-def crear_servidor(host, puerto, fuentes=None, perfil=None):
+def crear_servidor(host, puerto, fuentes=None, perfil=None, proxy=None):
     Manejador.fuentes = fuentes or Fuentes()
     Manejador.perfil = perfil or tabla.cargar_perfil()
     Manejador.limitador = Limitador()
+    Manejador.limitador_global = Limitador(LIMITE_GLOBAL)
+    Manejador.proxy = detras_de_proxy() if proxy is None else proxy
     return ThreadingHTTPServer((host, puerto), Manejador)
 
 

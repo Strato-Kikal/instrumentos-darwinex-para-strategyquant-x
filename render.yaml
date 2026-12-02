@@ -1,0 +1,18 @@
+# Despliegue de la aplicación «Instrumentos SQX» en Render (plan gratuito).
+# Instrucciones: app/DESPLIEGUE.md. Render lee este archivo al crear un «Blueprint» con el repositorio.
+# Solo biblioteca estándar de Python: no hay nada que instalar; el servidor lee PORT y RENDER.
+services:
+  - type: web
+    name: instrumentos-sqx
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: python3 --version
+    startCommand: python3 app/servidor.py
+    healthCheckPath: /api/salud
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: ISQX_PROXY
+        value: "1"

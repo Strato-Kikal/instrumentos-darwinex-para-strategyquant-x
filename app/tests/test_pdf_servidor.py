@@ -236,6 +236,114 @@ class TestServidor(unittest.TestCase):
         self.assertFalse(lim.permitir("1.2.3.4"))
         self.assertTrue(lim.permitir("5.6.7.8"))
 
+    def test_cabeceras_sin_proxy(self):
+        _, h, _ = self.get("/")
+        self.assertIn("camera=()", h["Permissions-Policy"])
+        self.assertNotIn("Strict-Transport-Security", h)  # en local no hay HTTPS
+
+
+class TestPublico(unittest.TestCase):
+    """Versión pública: proxy del alojamiento, límites, idiomas y configuración de despliegue."""
+
+    def test_ip_del_visitante(self):
+        h = {"X-Forwarded-For": "203.0.113.7, 10.0.0.1"}
+        self.assertEqual(servidor.ip_visitante("10.0.0.1", h, True), "203.0.113.7")
+        self.assertEqual(servidor.ip_visitante("10.0.0.1", h, False), "10.0.0.1")  # sin proxy no se cree
+        self.assertEqual(servidor.ip_visitante("10.0.0.1", {}, True), "10.0.0.1")
+
+    def test_proxy_por_entorno(self):
+        with unittest.mock.patch.dict("os.environ", {"RENDER": "true"}, clear=True):
+            self.assertTrue(servidor.detras_de_proxy())
+        with unittest.mock.patch.dict("os.environ", {"ISQX_PROXY": "1"}, clear=True):
+            self.assertTrue(servidor.detras_de_proxy())
+        with unittest.mock.patch.dict("os.environ", {}, clear=True):
+            self.assertFalse(servidor.detras_de_proxy())
+
+    def test_limite_por_visitante_y_global(self):
+        servidor.Manejador.log_message = lambda *a: None
+        srv = servidor.crear_servidor("127.0.0.1", 0, fuentes=fuentes_simuladas(), perfil=PERFIL, proxy=True)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            srv.RequestHandlerClass.limitador = servidor.Limitador(limite=1)
+            srv.RequestHandlerClass.limitador_global = servidor.Limitador(limite=2)
+
+            def estado(ip):
+                c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=20)
+                c.request("GET", "/api/instrumento?simbolo=EURUSD", headers={"X-Forwarded-For": ip})
+                r = c.getresponse()
+                r.read()
+                c.close()
+                return r.status, dict(r.getheaders())
+
+            s, h = estado("198.51.100.1")
+            self.assertEqual(s, 200)
+            self.assertIn("Strict-Transport-Security", h)  # detrás del proxy HTTPS
+            self.assertEqual(estado("198.51.100.1")[0], 429)  # mismo visitante: límite propio
+            self.assertEqual(estado("198.51.100.2")[0], 200)  # otro visitante sí puede
+            self.assertEqual(estado("198.51.100.3")[0], 429)  # tope global alcanzado
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    def test_traducciones_completas(self):
+        html = (APP / "web" / "index.html").read_text(encoding="utf-8")
+        js = (APP / "web" / "app.js").read_text(encoding="utf-8")
+        claves = set(re.findall(r'data-i18n="([a-z0-9_]+)"', html))
+        self.assertGreater(len(claves), 20)
+        bloque_ui = js[js.index("ui: {"):js.index("casilla: {")]
+        for clave in claves:
+            self.assertRegex(bloque_ui, rf"\b{clave}: \"", clave)
+        self.assertIn('data-idioma="es"', html)
+        self.assertIn('data-idioma="en"', html)
+        bloque_casillas = js[js.index("casilla: {"):js.index("origen: {")]
+        campos = re.findall(r'"([a-z_]+)"', js[js.index("const TABLA1"):js.index("const PEND")])
+        for campo in campos:
+            self.assertRegex(bloque_casillas, rf"\b{campo}: \"", campo)
+        bloque_errores = js[js.index("error: {"):]
+        codigos = set(re.findall(r'"codigo": "([a-z_]+)"', (APP / "servidor.py").read_text(encoding="utf-8")))
+        codigos |= set(re.findall(r'codigo: "([a-z_]+)"', (APP / "web" / "sw.js").read_text(encoding="utf-8")))
+        for codigo in codigos:
+            self.assertRegex(bloque_errores, rf"\b{codigo}: \"", codigo)
+
+    def test_configuracion_de_render(self):
+        texto = (APP.parent / "render.yaml").read_text(encoding="utf-8")
+        for linea in ("runtime: python", "plan: free", "startCommand: python3 app/servidor.py",
+                      "healthCheckPath: /api/salud", "key: ISQX_PROXY"):
+            self.assertIn(linea, texto)
+        self.assertTrue((APP / "DESPLIEGUE.md").is_file())
+
+    def test_arranca_como_en_el_alojamiento(self):
+        """python3 app/servidor.py con PORT y RENDER, como lo arranca Render: escucha y responde."""
+        import os
+        import subprocess
+        import sys
+        import time
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            puerto = s.getsockname()[1]
+        entorno = dict(os.environ, PORT=str(puerto), RENDER="true")
+        proc = subprocess.Popen([sys.executable, str(APP / "servidor.py")], env=entorno,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        try:
+            for _ in range(50):
+                try:
+                    c = http.client.HTTPConnection("127.0.0.1", puerto, timeout=2)
+                    c.request("GET", "/api/salud")
+                    r = c.getresponse()
+                    cuerpo = json.loads(r.read())
+                    c.close()
+                    break
+                except OSError:
+                    time.sleep(0.1)
+            else:
+                self.fail("el servidor no arrancó")
+            self.assertEqual(r.status, 200)
+            self.assertEqual(cuerpo["app"], "Instrumentos SQX")
+            self.assertIn("Strict-Transport-Security", dict(r.getheaders()))
+        finally:
+            proc.terminate()
+            proc.wait(timeout=10)
+
 
 if __name__ == "__main__":
     unittest.main()

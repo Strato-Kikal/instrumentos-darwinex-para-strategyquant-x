@@ -2,6 +2,9 @@
 
 ## Sin publicar
 
+- **App 2.7.0, lista para publicarse como web**: página en español e inglés (ES/EN, `?lang=en`, recuerda la elección), adaptada a móvil y ordenador (los valores largos ya no se salen de la pantalla en 390 px). `render.yaml` para Render plan gratuito y `app/DESPLIEGUE.md` con los pasos, costes y mantenimiento. No se ha publicado.
+- Servidor: detrás de un proxy (`RENDER=true` o `ISQX_PROXY=1`) cuenta las consultas por visitante con `X-Forwarded-For` y envía HSTS; nuevo límite global de 120 consultas por minuto y cabecera `Permissions-Policy`. En local funciona igual que antes.
+- Pruebas de la app: 81 → 88 (proxy, límites, cabeceras, traducciones completas, `render.yaml` y arranque como en Render). `test_petroleo_nota_propia` usa ahora la hora fija del jueves: con la hora real fallaba los miércoles (swap de XTIUSD a 1/3 ese día).
 - **Datos de prueba sintéticos**: `app/tests/datos/` ya no guarda respuestas reales de Darwinex, del feed de precios, del BCE ni de la página de costes; ahora son datos inventados con la misma estructura. Las pruebas comprueban lo mismo (81 en la app, 110 en la skill); solo cambian los valores esperados. La app y la skill siguen consultando las fuentes reales.
 - **Presentación pública** en GitHub Pages (`docs/index.html`), enlazada como «Ver presentación» al principio del README.
 - **Sin paquetes ZIP de la app**: se retiran de Releases los `instrumentos-sqx-*.zip` de las versiones 2.2.0 a 2.6.1 (las notas y etiquetas se conservan). El README de la app explica cómo ejecutarla desde el repositorio y cómo probarla en el móvil por la misma Wi-Fi.

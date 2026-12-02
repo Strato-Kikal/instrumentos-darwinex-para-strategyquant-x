@@ -219,7 +219,7 @@ class TestSpreadMedio(unittest.TestCase):
 
 class TestPendientes(unittest.TestCase):
     def test_petroleo_nota_propia(self):
-        r = preparar("XTIUSD")  # datos de Darwinex del jueves
+        r = preparar("XTIUSD", hora=JUEVES)  # datos de Darwinex del jueves (fijo: no depende del día)
         self.assertEqual(r["pendientes"], ["triple_swap"])
         self.assertEqual(r["faltan"], ["Triple swap"])
         self.assertEqual(r["fila_pdf"]["tipo_swap"], "Dinero / Money")

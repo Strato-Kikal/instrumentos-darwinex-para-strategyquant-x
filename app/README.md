@@ -4,7 +4,7 @@ Aplicación web instalable (PWA) que prepara los datos de un instrumento de **Da
 
 Se basa en la skill «Instrumentos Darwinex para StrategyQuant X» de este repositorio, que **no se modifica**: la app importa `scripts/tabla.py` (perfil, reglas de validación, columnas y formato del PDF) y aplica las reglas de `reference/`.
 
-> Estado: versión 2.6.1 (Default Spread = spread medio automático de Darwinex, sin escribir nada; con el mercado cerrado y la media pendiente, el último spread antes del cierre; mientras la media no cubre 30 días, la tabla sale PROVISIONAL), para usar en local (ordenador, y móvil por la misma Wi-Fi). No está publicada en ningún alojamiento.
+> Estado: versión 2.7.0 (Default Spread = spread medio automático de Darwinex, sin escribir nada; con el mercado cerrado y la media pendiente, el último spread antes del cierre; mientras la media no cubre 30 días, la tabla sale PROVISIONAL), para usar en local (ordenador, y móvil por la misma Wi-Fi) y preparada para publicarse como web (ver [DESPLIEGUE.md](DESPLIEGUE.md)). No está publicada en ningún alojamiento.
 
 ## Cómo obtenerla
 
@@ -105,23 +105,18 @@ La etiqueta del icono es «Instrumentos SQX». En pantallas pequeñas el sistema
 
 La app necesita conexión: sin Internet, la interfaz abre (si está instalada) y avisa de que no puede consultar las fuentes. Los datos nunca se guardan en caché.
 
-## Alojamiento (si más adelante se publica)
+## Alojamiento (versión web pública)
 
-No se ha contratado ni publicado nada. Requisitos:
+Preparada para publicarse en **Render, plan gratuito** (0 €, sin tarjeta) con [`render.yaml`](../render.yaml). Pasos, costes, límites y mantenimiento: **[DESPLIEGUE.md](DESPLIEGUE.md)**. No se ha publicado nada todavía.
 
-- Python 3.8+ y un proceso que quede escuchando (`python3 app/servidor.py`, puerto en `PORT`).
-- Salida HTTPS hacia `www.darwinex.com`, `help.darwinex.com`, `widgets.fxbluelabs.com` y `www.ecb.europa.eu`. Algunos planes gratuitos solo permiten salir a una lista de dominios: compruébalo antes.
-- HTTPS delante (lo suelen dar los propios alojamientos) para que se pueda instalar como PWA.
-- Memoria y CPU mínimas: cada consulta descarga ~0,5 MB de Darwinex (se guarda 60 s) y genera un PDF de ~12 KB.
+- Página en español e inglés (botones ES/EN, o `?lang=en`); las explicaciones detalladas y el PDF siguen en español.
+- Detrás del proxy de Render (`RENDER=true` o `ISQX_PROXY=1`) cuenta las consultas por visitante con `X-Forwarded-For` y envía HSTS. Límites: 20 consultas por minuto por visitante y 120 entre todos.
+- Necesita salida HTTPS hacia `www.darwinex.com`, `help.darwinex.com`, `widgets.fxbluelabs.com`, `www.ecb.europa.eu` y `raw.githubusercontent.com` (medias del spread).
+- El plan gratuito duerme tras 15 min sin visitas: la primera consulta tarda ~1 min.
 
-Opciones y costes orientativos (comprueba las condiciones actuales antes de elegir; no las he verificado hoy):
-
-- **Tu propio ordenador o una Raspberry Pi** en casa: sin coste, pero solo accesible en tu red salvo que configures un túnel o el router.
-- **Plan gratuito de un PaaS** (Render, Koyeb, Fly.io, Google Cloud Run…): suelen dormir la app tras unos minutos sin uso (primera consulta lenta) y algunos piden tarjeta.
-- **VPS pequeño**: del orden de 4-6 € al mes.
-
-Antes de publicarla para otros usuarios:
-- El endpoint de Darwinex y el feed de spread **no están documentados** como API pública: pueden cambiar sin aviso. Revisa los términos de uso de Darwinex. La app limita a 20 consultas por minuto e IP.
+Antes de abrirla al público:
+- Las condiciones de uso de Darwinex (1.2.2 y 3.5) y de FX Blue Labs (5–6) no permiten integrar sus datos en un servicio público sin permiso previo por escrito: hay que pedirlo.
+- El endpoint de Darwinex y el feed de spread **no están documentados** como API pública: pueden cambiar sin aviso.
 - Darwinex indica que no ofrece CFD a nuevos clientes minoristas residentes en España.
 
 ## Qué hacía Claude y qué hace ahora el código
@@ -149,7 +144,7 @@ Decisiones conservadoras (para no inventar valores):
 ## Pruebas
 
 ```bash
-python3 -m unittest discover -s app/tests -v   # app (81 pruebas, sin red)
+python3 -m unittest discover -s app/tests -v   # app (88 pruebas, sin red)
 python3 -m unittest discover -s tests -v       # skill (110 pruebas)
 ```
 

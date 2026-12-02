@@ -21,23 +21,27 @@
 <body>
   <header class="cabecera">
     <img class="logo" src="iconos/icono.svg" alt="" width="44" height="44">
-    <div>
+    <div class="titulos">
       <h1>Instrumentos SQX</h1>
-      <p class="sub">Datos de instrumentos para StrategyQuant X · Darwinex</p>
+      <p class="sub" data-i18n="sub">Datos de instrumentos para StrategyQuant X · Darwinex</p>
+    </div>
+    <div class="idiomas" role="group" aria-label="Idioma / Language">
+      <button type="button" class="idioma" data-idioma="es" lang="es">ES</button>
+      <button type="button" class="idioma" data-idioma="en" lang="en">EN</button>
     </div>
   </header>
 
   <main>
     <form id="consulta" class="tarjeta consulta" autocomplete="off" novalidate>
-      <label for="simbolo">¿De qué activo quieres obtener los datos?</label>
+      <label for="simbolo" data-i18n="pregunta">¿De qué activo quieres obtener los datos?</label>
       <div class="fila-consulta">
         <input id="simbolo" name="simbolo" type="text" placeholder="EURUSD" maxlength="40"
                autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="search">
-        <button id="obtener" type="submit">Obtener datos</button>
+        <button id="obtener" type="submit" data-i18n="obtener">Obtener datos</button>
       </div>
-      <p class="ayuda">Ticker de Darwinex (EURUSD, NDX, XAUUSD…) o equivalente de Dukascopy (USATECHIDXUSD).</p>
+      <p class="ayuda" data-i18n="ayuda_ticker">Ticker de Darwinex (EURUSD, NDX, XAUUSD…) o equivalente de Dukascopy (USATECHIDXUSD).</p>
 
-      <p class="ayuda">Default Spread = spread medio de 30 días y 24 horas de Darwinex, sin comisiones. Se calcula solo, con una muestra cada 15 minutos: no tienes que escribir nada.</p>
+      <p class="ayuda" data-i18n="ayuda_spread">Default Spread = spread medio de 30 días y 24 horas de Darwinex, sin comisiones. Se calcula solo, con una muestra cada 15 minutos: no tienes que escribir nada.</p>
     </form>
 
     <section id="mensaje" aria-live="polite"></section>
@@ -46,57 +50,60 @@
       <div id="estado" class="tarjeta estado"></div>
 
       <div class="acciones">
-        <button id="descargar" type="button" class="principal">Descargar PDF</button>
+        <button id="descargar" type="button" class="principal" data-i18n="descargar">Descargar PDF</button>
       </div>
 
+      <p id="aviso-idioma" class="aviso-idioma" data-i18n="aviso_idioma" hidden></p>
+
       <div class="tarjeta">
-        <h2>Perfil y cuenta</h2>
+        <h2 data-i18n="h_perfil">Perfil y cuenta</h2>
         <p id="perfil" class="perfil"></p>
       </div>
 
       <div class="tarjeta">
-        <h2>1. Configuración principal del instrumento</h2>
+        <h2 data-i18n="h_tabla1">1. Configuración principal del instrumento</h2>
         <div id="tabla1"></div>
       </div>
 
       <div class="tarjeta">
-        <h2>2. Comisiones, swaps y rollover</h2>
+        <h2 data-i18n="h_tabla2">2. Comisiones, swaps y rollover</h2>
         <div id="tabla2"></div>
       </div>
 
       <div class="tarjeta">
-        <h2>Comprobaciones pendientes en SQX</h2>
+        <h2 data-i18n="h_pruebas">Comprobaciones pendientes en SQX</h2>
         <ul id="pruebas" class="notas"></ul>
       </div>
 
       <div class="tarjeta">
-        <h2>Fuentes consultadas</h2>
+        <h2 data-i18n="h_fuentes">Fuentes consultadas</h2>
         <ul id="consultas" class="consultas"></ul>
       </div>
 
       <div class="tarjeta" id="bloque-notas">
-        <h2>Avisos y notas</h2>
+        <h2 data-i18n="h_notas">Avisos y notas</h2>
         <ul id="notas" class="notas"></ul>
       </div>
 
       <div class="tarjeta leyenda">
-        <h2>Qué significa cada origen</h2>
+        <h2 data-i18n="h_leyenda">Qué significa cada origen</h2>
         <ul>
-          <li><span class="origen o-dato">Dato del bróker</span> leído hoy en los datos de Darwinex.</li>
-          <li><span class="origen o-promedio">Spread medio · 30 días</span> media del spread de Darwinex durante 30 días, las 24 horas, sin comisiones, que ISQX mide sola cada 15 minutos. Es el que va en Default Spread.</li>
-          <li><span class="origen o-observado">Lectura instantánea (informativa)</span> spread observado ahora en el feed de precios de Darwinex. No va en StrategyQuant.</li>
-          <li><span class="origen o-calculo">Cálculo</span> fórmula con sus entradas y fuentes (p. ej., conversión a USD con el BCE).</li>
-          <li><span class="origen o-regla">Regla de formato</span> convención documentada de la skill.</li>
-          <li><span class="origen o-ajuste">Ajuste personal</span> decisión del perfil, no es un dato del bróker.</li>
-          <li><span class="origen o-pendiente">Pendiente de verificar</span> falta evidencia: compruébalo en MT5 → Especificación.</li>
+          <li><span class="origen o-dato" data-i18n="o_dato">Dato del bróker</span> <span data-i18n="l_dato">leído hoy en los datos de Darwinex.</span></li>
+          <li><span class="origen o-promedio" data-i18n="o_promedio">Spread medio · 30 días</span> <span data-i18n="l_promedio">media del spread de Darwinex durante 30 días, las 24 horas, sin comisiones, que ISQX mide sola cada 15 minutos. Es el que va en Default Spread.</span></li>
+          <li><span class="origen o-observado" data-i18n="o_observado">Lectura instantánea (informativa)</span> <span data-i18n="l_observado">spread observado ahora en el feed de precios de Darwinex. No va en StrategyQuant.</span></li>
+          <li><span class="origen o-calculo" data-i18n="o_calculo">Cálculo</span> <span data-i18n="l_calculo">fórmula con sus entradas y fuentes (p. ej., conversión a USD con el BCE).</span></li>
+          <li><span class="origen o-regla" data-i18n="o_regla">Regla de formato</span> <span data-i18n="l_regla">convención documentada de la skill.</span></li>
+          <li><span class="origen o-ajuste" data-i18n="o_ajuste">Ajuste personal</span> <span data-i18n="l_ajuste">decisión del perfil, no es un dato del bróker.</span></li>
+          <li><span class="origen o-pendiente" data-i18n="o_pendiente">Pendiente de verificar</span> <span data-i18n="l_pendiente">falta evidencia: compruébalo en MT5 → Especificación.</span></li>
         </ul>
       </div>
     </section>
   </main>
 
   <footer class="pie">
-    <p>Copia los valores a mano en StrategyQuant X y compáralos con MT5 → Especificación. No es asesoramiento financiero.</p>
-    <p>Basada en la skill «Instrumentos Darwinex para StrategyQuant X» de Kike Argandona · Licencia MIT.</p>
+    <p data-i18n="pie_1">Copia los valores a mano en StrategyQuant X y compáralos con MT5 → Especificación. No es asesoramiento financiero.</p>
+    <p data-i18n="pie_2">Proyecto independiente, sin relación con Darwinex ni con StrategyQuant. Los datos son de sus fuentes (Darwinex, BCE) en el momento de la consulta.</p>
+    <p data-i18n="pie_3">Basada en la skill «Instrumentos Darwinex para StrategyQuant X» de Kike Argandona · Licencia MIT.</p>
   </footer>
 </body>
 </html>
