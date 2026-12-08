@@ -14,7 +14,7 @@
  "comision": "excluida",
  "franja": "24 horas",
  "fuente": "Muestreo ISQX del feed de precios de Darwinex",
- "generado_utc": "2026-12-08 12:37",
+ "generado_utc": "2026-12-08 12:52",
  "inicio": "2026-11-28",
  "intervalo_min": 15,
  "metodo": "media de ask − bid del feed de precios de Darwinex (widgets.fxbluelabs.com), en pips del Pip/Tick Size de la tabla, una muestra cada 15 min con el mercado abierto según el horario de Darwinex y solo si la cotización cambió",
@@ -555,31 +555,31 @@
  "sin_cotizacion": {
   "ADAUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 453
+   "rondas": 454
   },
   "BNBUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 453
+   "rondas": 454
   },
   "BTCUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 453
+   "rondas": 454
   },
   "DOGEUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 453
+   "rondas": 454
   },
   "ETHUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 453
+   "rondas": 454
   },
   "SOLUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 453
+   "rondas": 454
   },
   "XRPUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 453
+   "rondas": 454
   }
  },
  "sin_cotizacion_metodo": "símbolos con el mercado abierto cuya cotización no cambia desde hace 8 rondas o más (120 min): no se añaden muestras; «desde» = último cambio visto",
