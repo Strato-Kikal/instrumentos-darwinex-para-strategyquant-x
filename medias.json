@@ -1,20 +1,11 @@
 {
  "broker": "Darwinex",
- "cierres": {
-  "NI225": {
-   "ask": "59807.000000",
-   "bid": "59802.000000",
-   "cierre_utc": "2026-12-09 20:59",
-   "pip": "1",
-   "reabre_utc": "2026-12-10 14:31",
-   "spread": "5"
-  }
- },
+ "cierres": {},
  "cierres_metodo": "con el mercado cerrado: ask − bid de la última cotización de Darwinex antes del cierre, en pips; vale hasta la reapertura (reabre_utc)",
  "comision": "excluida",
  "franja": "24 horas",
  "fuente": "Muestreo ISQX del feed de precios de Darwinex",
- "generado_utc": "2026-12-10 14:22",
+ "generado_utc": "2026-12-10 14:37",
  "inicio": "2026-11-28",
  "intervalo_min": 15,
  "metodo": "media de ask − bid del feed de precios de Darwinex (widgets.fxbluelabs.com), en pips del Pip/Tick Size de la tabla, una muestra cada 15 min con el mercado abierto según el horario de Darwinex y solo si la cotización cambió",
@@ -34,54 +25,54 @@
    "hasta": "2026-12-10",
    "max": "44.30",
    "min": "0.60",
-   "muestras": 674,
+   "muestras": 675,
    "pip": "0.0001",
-   "spread": "1.474184"
+   "spread": "1.473778"
   },
   "AUDCHF": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "26.10",
    "min": "0.30",
-   "muestras": 670,
+   "muestras": 671,
    "pip": "0.0001",
-   "spread": "1.159254"
+   "spread": "1.15842"
   },
   "AUDJPY": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "13.00",
    "min": "0.40",
-   "muestras": 676,
+   "muestras": 677,
    "pip": "0.01",
-   "spread": "1.342456"
+   "spread": "1.342393"
   },
   "AUDNZD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "24.00",
    "min": "0.90",
-   "muestras": 674,
+   "muestras": 675,
    "pip": "0.0001",
-   "spread": "1.852967"
+   "spread": "1.852444"
   },
   "AUDUSD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "11.10",
    "min": "0.40",
-   "muestras": 675,
+   "muestras": 676,
    "pip": "0.0001",
-   "spread": "0.768741"
+   "spread": "0.768639"
   },
   "AUS200": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "9.00",
    "min": "1.40",
-   "muestras": 610,
+   "muestras": 611,
    "pip": "1",
-   "spread": "1.939672"
+   "spread": "1.938789"
   },
   "BNBUSD": {
    "desde": "2026-11-30",
@@ -106,27 +97,27 @@
    "hasta": "2026-12-10",
    "max": "39.00",
    "min": "0.10",
-   "muestras": 669,
+   "muestras": 670,
    "pip": "0.0001",
-   "spread": "1.447384"
+   "spread": "1.446418"
   },
   "CADJPY": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "13.00",
    "min": "0.30",
-   "muestras": 676,
+   "muestras": 677,
    "pip": "0.01",
-   "spread": "1.292308"
+   "spread": "1.291581"
   },
   "CHFJPY": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "13.00",
    "min": "1.00",
-   "muestras": 675,
+   "muestras": 676,
    "pip": "0.01",
-   "spread": "2.242519"
+   "spread": "2.24216"
   },
   "DOGEUSD": {
    "desde": "2026-11-30",
@@ -151,243 +142,243 @@
    "hasta": "2026-12-10",
    "max": "26.90",
    "min": "0.60",
-   "muestras": 674,
+   "muestras": 675,
    "pip": "0.0001",
-   "spread": "1.87003"
+   "spread": "1.86963"
   },
   "EURCAD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "35.00",
    "min": "0.80",
-   "muestras": 673,
+   "muestras": 674,
    "pip": "0.0001",
-   "spread": "2.057652"
+   "spread": "2.056825"
   },
   "EURCHF": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "41.60",
    "min": "0.30",
-   "muestras": 673,
+   "muestras": 674,
    "pip": "0.0001",
-   "spread": "1.128529"
+   "spread": "1.127893"
   },
   "EURGBP": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "12.50",
    "min": "0.40",
-   "muestras": 669,
+   "muestras": 670,
    "pip": "0.0001",
-   "spread": "0.916741"
+   "spread": "0.91597"
   },
   "EURJPY": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "13.00",
    "min": "0.30",
-   "muestras": 675,
+   "muestras": 676,
    "pip": "0.01",
-   "spread": "1.425185"
+   "spread": "1.423817"
   },
   "EURMXN": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "906.00",
    "min": "21.20",
-   "muestras": 675,
+   "muestras": 676,
    "pip": "0.0001",
-   "spread": "57.250667"
+   "spread": "57.21568"
   },
   "EURNOK": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "398.90",
    "min": "0",
-   "muestras": 673,
+   "muestras": 674,
    "pip": "0.0001",
-   "spread": "28.068202"
+   "spread": "28.055341"
   },
   "EURNZD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "47.00",
    "min": "1.40",
-   "muestras": 676,
+   "muestras": 677,
    "pip": "0.0001",
-   "spread": "3.249112"
+   "spread": "3.247415"
   },
   "EURSEK": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "535.10",
    "min": "22.00",
-   "muestras": 676,
+   "muestras": 677,
    "pip": "0.0001",
-   "spread": "39.742308"
+   "spread": "39.723338"
   },
   "EURUSD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "13.40",
    "min": "0.10",
-   "muestras": 674,
+   "muestras": 675,
    "pip": "0.0001",
-   "spread": "0.493323"
+   "spread": "0.492889"
   },
   "FCHI40": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "8.00",
    "min": "1.20",
-   "muestras": 631,
+   "muestras": 632,
    "pip": "1",
-   "spread": "3.782092"
+   "spread": "3.778006"
   },
   "GBPAUD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "47.10",
    "min": "1.20",
-   "muestras": 675,
+   "muestras": 676,
    "pip": "0.0001",
-   "spread": "2.831407"
+   "spread": "2.829882"
   },
   "GBPCAD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "37.40",
    "min": "1.40",
-   "muestras": 675,
+   "muestras": 676,
    "pip": "0.0001",
-   "spread": "2.693481"
+   "spread": "2.692456"
   },
   "GBPCHF": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "47.90",
    "min": "0.80",
-   "muestras": 673,
+   "muestras": 674,
    "pip": "0.0001",
-   "spread": "2.209658"
+   "spread": "2.208309"
   },
   "GBPJPY": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "13.00",
    "min": "0.70",
-   "muestras": 675,
+   "muestras": 676,
    "pip": "0.01",
-   "spread": "2.547852"
+   "spread": "2.547485"
   },
   "GBPMXN": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "1624.60",
    "min": "71.40",
-   "muestras": 676,
+   "muestras": 677,
    "pip": "0.0001",
-   "spread": "130.559763"
+   "spread": "130.537075"
   },
   "GBPNOK": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "502.40",
    "min": "17.70",
-   "muestras": 655,
+   "muestras": 656,
    "pip": "0.0001",
-   "spread": "47.078779"
+   "spread": "47.073171"
   },
   "GBPNZD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "83.20",
    "min": "1.20",
-   "muestras": 676,
+   "muestras": 677,
    "pip": "0.0001",
-   "spread": "3.544822"
+   "spread": "3.544018"
   },
   "GBPSEK": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "1144.50",
    "min": "21.90",
-   "muestras": 676,
+   "muestras": 677,
    "pip": "0.0001",
-   "spread": "56.622485"
+   "spread": "56.589513"
   },
   "GBPUSD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "25.40",
    "min": "0.20",
-   "muestras": 675,
+   "muestras": 676,
    "pip": "0.0001",
-   "spread": "0.928593"
+   "spread": "0.928254"
   },
   "GDAXI": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "7.40",
    "min": "0.80",
-   "muestras": 534,
+   "muestras": 535,
    "pip": "1",
-   "spread": "1.805618"
+   "spread": "1.803738"
   },
   "NDX": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "1.30",
    "min": "0.60",
-   "muestras": 647,
+   "muestras": 648,
    "pip": "1",
-   "spread": "1.062906"
+   "spread": "1.062963"
   },
   "NI225": {
    "desde": "2026-12-01",
-   "hasta": "2026-12-09",
+   "hasta": "2026-12-10",
    "max": "20.00",
    "min": "3.00",
-   "muestras": 175,
+   "muestras": 176,
    "pip": "1",
-   "spread": "5.765714"
+   "spread": "5.761364"
   },
   "NZDCAD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "29.50",
    "min": "0.40",
-   "muestras": 672,
+   "muestras": 673,
    "pip": "0.0001",
-   "spread": "1.237054"
+   "spread": "1.236701"
   },
   "NZDCHF": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "30.40",
    "min": "0.70",
-   "muestras": 665,
+   "muestras": 666,
    "pip": "0.0001",
-   "spread": "1.510226"
+   "spread": "1.509309"
   },
   "NZDJPY": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "13.00",
    "min": "0.70",
-   "muestras": 674,
+   "muestras": 675,
    "pip": "0.01",
-   "spread": "1.401929"
+   "spread": "1.402074"
   },
   "NZDUSD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "15.20",
    "min": "0.60",
-   "muestras": 668,
+   "muestras": 669,
    "pip": "0.0001",
-   "spread": "0.925599"
+   "spread": "0.925411"
   },
   "SOLUSD": {
    "desde": "2026-11-30",
@@ -403,135 +394,135 @@
    "hasta": "2026-12-10",
    "max": "1.00",
    "min": "0.30",
-   "muestras": 640,
+   "muestras": 641,
    "pip": "1",
-   "spread": "0.659531"
+   "spread": "0.659594"
   },
   "SPA35": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "5.20",
    "min": "4.00",
-   "muestras": 339,
+   "muestras": 340,
    "pip": "1",
-   "spread": "5.19646"
+   "spread": "5.196471"
   },
   "STOXX50E": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "7.00",
    "min": "0.50",
-   "muestras": 588,
+   "muestras": 589,
    "pip": "1",
-   "spread": "2.190476"
+   "spread": "2.189304"
   },
   "UK100": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "8.00",
    "min": "0.90",
-   "muestras": 637,
+   "muestras": 638,
    "pip": "1",
-   "spread": "2.467033"
+   "spread": "2.465047"
   },
   "USDCAD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "29.40",
    "min": "0.40",
-   "muestras": 673,
+   "muestras": 674,
    "pip": "0.0001",
-   "spread": "1.046508"
+   "spread": "1.045994"
   },
   "USDCHF": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "29.40",
    "min": "0.30",
-   "muestras": 672,
+   "muestras": 673,
    "pip": "0.0001",
-   "spread": "1.115476"
+   "spread": "1.114562"
   },
   "USDJPY": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "15.50",
    "min": "0",
-   "muestras": 676,
+   "muestras": 677,
    "pip": "0.01",
-   "spread": "0.99645"
+   "spread": "0.996307"
   },
   "USDMXN": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "420.40",
    "min": "16.50",
-   "muestras": 675,
+   "muestras": 676,
    "pip": "0.0001",
-   "spread": "43.454074"
+   "spread": "43.445118"
   },
   "USDNOK": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "399.80",
    "min": "0",
-   "muestras": 674,
+   "muestras": 675,
    "pip": "0.0001",
-   "spread": "28.229228"
+   "spread": "28.221333"
   },
   "USDSEK": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "646.70",
    "min": "11.00",
-   "muestras": 676,
+   "muestras": 677,
    "pip": "0.0001",
-   "spread": "28.457396"
+   "spread": "28.437666"
   },
   "USDSGD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "29.90",
    "min": "0.20",
-   "muestras": 675,
+   "muestras": 676,
    "pip": "0.0001",
-   "spread": "1.088593"
+   "spread": "1.088314"
   },
   "WS30": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "10.00",
    "min": "1.00",
-   "muestras": 636,
+   "muestras": 637,
    "pip": "1",
-   "spread": "2.493711"
+   "spread": "2.491366"
   },
   "XAGUSD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "37.00",
    "min": "3.00",
-   "muestras": 648,
+   "muestras": 649,
    "pip": "0.001",
-   "spread": "16.933642"
+   "spread": "16.927581"
   },
   "XAUUSD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "176.00",
    "min": "39.00",
-   "muestras": 648,
+   "muestras": 649,
    "pip": "0.01",
-   "spread": "45.484568"
+   "spread": "45.477658"
   },
   "XNGUSD": {
    "desde": "2026-11-30",
    "hasta": "2026-12-10",
    "max": "65.00",
    "min": "12.00",
-   "muestras": 611,
+   "muestras": 612,
    "pip": "0.001",
-   "spread": "15.944354"
+   "spread": "15.939542"
   },
   "XRPUSD": {
    "desde": "2026-11-30",
@@ -547,39 +538,39 @@
    "hasta": "2026-12-10",
    "max": "6.00",
    "min": "3.00",
-   "muestras": 633,
+   "muestras": 634,
    "pip": "0.01",
-   "spread": "4.393365"
+   "spread": "4.392744"
   }
  },
  "sin_cotizacion": {
   "ADAUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 651
+   "rondas": 652
   },
   "BNBUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 651
+   "rondas": 652
   },
   "BTCUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 651
+   "rondas": 652
   },
   "DOGEUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 651
+   "rondas": 652
   },
   "ETHUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 651
+   "rondas": 652
   },
   "SOLUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 651
+   "rondas": 652
   },
   "XRPUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 651
+   "rondas": 652
   }
  },
  "sin_cotizacion_metodo": "símbolos con el mercado abierto cuya cotización no cambia desde hace 8 rondas o más (120 min): no se añaden muestras; «desde» = último cambio visto",
