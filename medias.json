@@ -1,11 +1,20 @@
 {
  "broker": "Darwinex",
- "cierres": {},
+ "cierres": {
+  "SPA35": {
+   "ask": "19228.400000",
+   "bid": "19223.200000",
+   "cierre_utc": "2026-12-24 19:00",
+   "pip": "1",
+   "reabre_utc": "2026-12-25 07:00",
+   "spread": "5.2"
+  }
+ },
  "cierres_metodo": "con el mercado cerrado: ask − bid de la última cotización de Darwinex antes del cierre, en pips; vale hasta la reapertura (reabre_utc)",
  "comision": "excluida",
  "franja": "24 horas",
  "fuente": "Muestreo ISQX del feed de precios de Darwinex",
- "generado_utc": "2026-12-24 18:52",
+ "generado_utc": "2026-12-24 19:07",
  "inicio": "2026-11-28",
  "intervalo_min": 15,
  "metodo": "media de ask − bid del feed de precios de Darwinex (widgets.fxbluelabs.com), en pips del Pip/Tick Size de la tabla, una muestra cada 15 min con el mercado abierto según el horario de Darwinex y solo si la cotización cambió",
@@ -546,175 +555,175 @@
  "sin_cotizacion": {
   "ADAUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 1627
+   "rondas": 1628
   },
   "AUDCAD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "AUDCHF": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "AUDJPY": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "AUDNZD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "AUDUSD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "AUS200": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   },
   "BNBUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 1627
+   "rondas": 1628
   },
   "BTCUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 1627
+   "rondas": 1628
   },
   "CADCHF": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "CADJPY": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "CHFJPY": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "DOGEUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 1627
+   "rondas": 1628
   },
   "ETHUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 1627
+   "rondas": 1628
   },
   "EURAUD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "EURCAD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "EURCHF": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "EURGBP": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "EURJPY": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "EURMXN": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "EURNOK": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "EURNZD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "EURSEK": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "EURUSD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "FCHI40": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   },
   "GBPAUD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "GBPCAD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "GBPCHF": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "GBPJPY": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "GBPMXN": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "GBPNOK": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "GBPNZD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "GBPSEK": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "GBPUSD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "GDAXI": {
    "desde": "2026-12-22 13:07",
-   "rondas": 179
+   "rondas": 180
   },
   "NDX": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   },
   "NI225": {
    "desde": "2026-12-22 14:37",
-   "rondas": 69
+   "rondas": 70
   },
   "NZDCAD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "NZDCHF": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "NZDJPY": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "NZDUSD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "SOLUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 1627
+   "rondas": 1628
   },
   "SP500": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   },
   "SPA35": {
    "desde": "2026-12-22 13:07",
@@ -722,63 +731,63 @@
   },
   "STOXX50E": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   },
   "UK100": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   },
   "USDCAD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "USDCHF": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "USDJPY": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "USDMXN": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "USDNOK": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "USDSEK": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "USDSGD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 214
+   "rondas": 215
   },
   "WS30": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   },
   "XAGUSD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   },
   "XAUUSD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   },
   "XNGUSD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   },
   "XRPUSD": {
    "desde": "2026-12-01 19:07",
-   "rondas": 1627
+   "rondas": 1628
   },
   "XTIUSD": {
    "desde": "2026-12-22 13:07",
-   "rondas": 207
+   "rondas": 208
   }
  },
  "sin_cotizacion_metodo": "símbolos con el mercado abierto cuya cotización no cambia desde hace 8 rondas o más (120 min): no se añaden muestras; «desde» = último cambio visto",
